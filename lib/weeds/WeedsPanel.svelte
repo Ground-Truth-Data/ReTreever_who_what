@@ -4,19 +4,22 @@
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
 import { localizeHref } from "$parent/src/lib/paraglide/runtime";
-import { attributeText, EMPTY, formatWeedsDate, fullCount, linkLabel } from "./weedsFormat";
+import { attributeText, EMPTY, formatCell, formatWeedsDate, fullCount, linkLabel } from "./weedsFormat";
 import { safeHref } from "./safeHref";
 import { TABLE_LABELS } from "./tallyMath";
 import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
 
 type Named = NonNullable<WeedsAttributes["named"]>;
 type Claim = Named["claims"][number];
+type Lands = NonNullable<WeedsAttributes["lands"]>;
 
 let {
 	attribute,
 	table,
 	named = undefined,
 	whoOrg = undefined,
+	lands = undefined,
+	whereLand = undefined,
 }: {
 	/** The table's active row; absent before the reader reaches the table. */
 	attribute: WeedsAttribute | undefined;
@@ -25,6 +28,10 @@ let {
 	named?: WeedsAttributes["named"];
 	/** The host's org rating page; absent, org names are plain text. */
 	whoOrg?: (key: string) => string;
+	/** The Sites answer's lands; absent on every other tab. */
+	lands?: WeedsAttributes["lands"];
+	/** The host's land page on Where; absent, lands are not linked. */
+	whereLand?: (segment: string) => string;
 } = $props();
 
 // Past this many records one cell each stops reading as a count; a single bar says the same.
@@ -83,10 +90,54 @@ const orgList = $derived(named && attribute && !attribute.withheld ? ORG_LISTS[a
 const claimValue = $derived(named && attribute && !attribute.withheld ? CLAIM_LISTS[attribute.field] : undefined);
 const orgHref = (whoKey: string | null) => (whoKey && whoOrg ? localizeHref(whoOrg(whoKey)) : null);
 
+// The Sites rows about a land itself, its name, area and shape, draw that land.
+const LAND_ROWS = new Set([
+	"LandTable.landName",
+	"LandTable.hectares",
+	"PolygonTable.landName",
+	"PolygonTable.geometry",
+	"PolygonTable.hectaresCalc",
+]);
+// Where draws these; survey plots it does not, so Plot centre stays private.
+const ON_MAP = new Set(["LandTable.latitude", "LandTable.longitude", "PolygonTable.centroid"]);
+
+const drawsLand = $derived(!!lands && !!attribute && LAND_ROWS.has(attribute.field));
+// Back to the largest land whenever a new answer arrives.
+let pick = $derived.by(() => {
+	void lands;
+	return 0;
+});
+const shown = $derived(lands?.shaped[pick]);
+const landHref = (where: string | null) => (where !== null && whereLand ? localizeHref(whereLand(where)) : null);
+
+/** A land's rings as one path, in a tight view of its points; the stroke stays `px` wide at `w`×`h`. */
+function shapeOf(outline: Lands["shaped"][number]["outline"], w: number, h: number, px: number) {
+	const pts = outline.flat();
+	const xs = pts.map((p) => p[0]);
+	const ys = pts.map((p) => p[1]);
+	const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+	// A land drawn as one box unit still needs a view to sit in.
+	const pad = Math.max(x1 - x0, y1 - y0, 1) * 0.08;
+	const vw = x1 - x0 + 2 * pad;
+	const vh = y1 - y0 + 2 * pad;
+	return {
+		viewBox: `${x0 - pad} ${y0 - pad} ${vw} ${vh}`,
+		stroke: px / Math.min(w / vw, h / vh),
+		d: outline.map((ring) => `M${ring.map(([x, y]) => `${x} ${y}`).join("L")}Z`).join(""),
+	};
+}
+
 const showsValue = $derived(
-	attribute && !attribute.withheld && attribute.filled > 0 && attribute.example !== null && !orgList && !claimValue,
+	attribute && !attribute.withheld && attribute.filled > 0 && attribute.example !== null && !orgList && !claimValue && !drawsLand,
 );
 </script>
+
+{#snippet shape(outline: Lands["shaped"][number]["outline"], w: number, h: number, px: number)}
+	{#if outline.length > 0}
+		{@const s = shapeOf(outline, w, h, px)}
+		<svg viewBox={s.viewBox} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="outline" pathLength="1" stroke-width={s.stroke} d={s.d} /></svg>
+	{/if}
+{/snippet}
 
 {#snippet org(name: string, whoKey: string | null)}
 	{@const to = orgHref(whoKey)}
@@ -145,7 +196,9 @@ const showsValue = $derived(
 						{/if}
 					{/if}
 
-					{#if attribute.withheld && attribute.filled > 0}
+					{#if ON_MAP.has(attribute.field) && attribute.filled > 0}
+						<p class="note">{m.ww_rating_panel_on_map()}</p>
+					{:else if attribute.withheld && attribute.filled > 0 && !drawsLand}
 						<p class="note">{m.ww_rating_panel_withheld()}</p>
 					{:else if showsValue}
 						<dl class="value">
@@ -213,6 +266,50 @@ const showsValue = $derived(
 							{/each}
 						</dl>
 						{@render more(named.more.claims)}
+					{/if}
+
+					{#if drawsLand && lands}
+						<div class="lands">
+							{#if shown}
+								{@const to = landHref(shown.where)}
+								<figure class="land-hero">
+									{#key shown}
+										{#if shown.outline.length > 0}
+											{#if to}
+												<a class="land-shape" href={to} aria-label={m.ww_rating_panel_land_on_map({ name: shown.name })}>{@render shape(shown.outline, 316, 190, 1.75)}</a>
+											{:else}
+												<div class="land-shape">{@render shape(shown.outline, 316, 190, 1.75)}</div>
+											{/if}
+										{/if}
+									{/key}
+									<figcaption>
+										<span class="land-name">{shown.name}</span>
+										{#if shown.hectares !== null}<span class="land-ha">{m.ww_rating_panel_hectares({ count: formatCell(shown.hectares, "number") })}</span>{/if}
+										{#if to}<a class="land-go" href={to}>{m.ww_rating_panel_see_on_map()}</a>{/if}
+									</figcaption>
+								</figure>
+								{#if lands.shaped.length > 1}
+									<ul class="land-thumbs">
+										{#each lands.shaped as l, k (k)}
+											<li>
+												<button type="button" class="land-thumb" class:blank={l.outline.length === 0} aria-pressed={k === pick} aria-label={l.name} onclick={() => (pick = k)}>
+													{@render shape(l.outline, 46, 30, 1.25)}
+												</button>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+								{@render more(lands.more.shaped)}
+							{/if}
+							{#if lands.unshaped.length > 0}
+								{@const names = lands.unshaped.join(", ")}
+								<p class="land-none">
+									{lands.more.unshaped > 0
+										? m.ww_rating_panel_no_shape_more({ names, count: fullCount(lands.more.unshaped) })
+										: m.ww_rating_panel_no_shape({ names, n: lands.unshaped.length })}
+								</p>
+							{/if}
+						</div>
 					{/if}
 				</div>
 			{/key}
@@ -519,6 +616,124 @@ const showsValue = $derived(
 		color: #cfd6ee;
 	}
 
+	/* The land's outline in Where's yellow, with no map beneath it. */
+	.lands {
+		margin: 16px 0 0;
+	}
+
+	.land-hero {
+		margin: 0;
+	}
+
+	.land-shape {
+		display: block;
+		aspect-ratio: 5 / 3;
+		border: 1px solid #6472a7;
+		border-radius: 2px;
+		background:
+			radial-gradient(circle, color-mix(in srgb, #cfd6ee 26%, transparent) 0.9px, transparent 1.3px) 0 0 / 14px 14px,
+			color-mix(in srgb, #000 24%, transparent);
+	}
+
+	.land-shape svg,
+	.land-thumb svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.outline {
+		fill: color-mix(in srgb, #fad702 16%, transparent);
+		stroke: #fad702;
+		stroke-linejoin: round;
+		transition: fill 160ms ease-out;
+	}
+
+	.land-shape .outline {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		animation: draw 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+	}
+
+	a.land-shape:hover .outline,
+	a.land-shape:focus-visible .outline,
+	.land-thumb:hover .outline {
+		fill: color-mix(in srgb, #fad702 30%, transparent);
+	}
+
+	@keyframes draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	.land-hero figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 10px;
+		margin-top: 8px;
+		font-size: 0.88rem;
+		line-height: 1.35;
+	}
+
+	.land-name {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.land-ha {
+		color: #cfd6ee;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.land-go {
+		margin-left: auto;
+		font-size: 0.82rem;
+	}
+
+	.land-thumbs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.land-thumb {
+		display: block;
+		width: 58px;
+		height: 42px;
+		padding: 6px;
+		border: 1px solid color-mix(in srgb, #cfd6ee 40%, transparent);
+		border-radius: 2px;
+		background: color-mix(in srgb, #000 24%, transparent);
+		cursor: pointer;
+	}
+
+	.land-thumb.blank {
+		border-style: dashed;
+	}
+
+	.land-thumb[aria-pressed="true"] {
+		border-color: #fad702;
+		box-shadow: inset 0 0 0 1px #fad702;
+	}
+
+	.land-thumb:focus-visible {
+		outline: 2px solid #fad702;
+		outline-offset: 1px;
+	}
+
+	.land-none {
+		margin: 10px 0 0;
+		font-size: 0.82rem;
+		line-height: 1.4;
+		color: #cfd6ee;
+	}
+
 	.note,
 	.idle {
 		margin: 14px 0 0;
@@ -535,6 +750,15 @@ const showsValue = $derived(
 	@media (prefers-reduced-motion: reduce) {
 		.swap {
 			animation: none;
+		}
+
+		.land-shape .outline {
+			animation: none;
+			stroke-dashoffset: 0;
+		}
+
+		.outline {
+			transition: none;
 		}
 	}
 

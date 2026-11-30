@@ -646,5 +646,25 @@
 				"nPlural=*": "{count} locais"
 			}
 		}
-	]
+	],
+	"ww_rating_panel_on_map": "Aparece no mapa, não nesta tabela.",
+	"ww_rating_panel_see_on_map": "Ver no mapa",
+	"ww_rating_panel_land_on_map": "{name}, no mapa",
+	"ww_rating_panel_no_shape": [
+		{
+			"declarations": [
+				"input names",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{names} ainda não tem forma no mapa.",
+				"nPlural=*": "{names} ainda não têm forma no mapa."
+			}
+		}
+	],
+	"ww_rating_panel_no_shape_more": "{names} e mais {count} ainda não têm forma no mapa."
 }

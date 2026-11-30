@@ -28,6 +28,7 @@ let {
 	onactive = undefined,
 	onanswer = undefined,
 	whoOrg = undefined,
+	whereLand = undefined,
 }: {
 	tab: "orgs" | "projects";
 	/** The host's URL for one table of this record. */
@@ -43,6 +44,8 @@ let {
 	onanswer?: (table: WeedsTableName, answer: WeedsAttributes) => void;
 	/** An org's rating page, for the panel's org links; absent, they are plain text. */
 	whoOrg?: (key: string) => string;
+	/** A land's page on Where, for the panel's land links; absent, they are plain text. */
+	whereLand?: (segment: string) => string;
 } = $props();
 
 const PANEL_ID = "weeds-panel";
@@ -320,7 +323,7 @@ function barKeydown(e: KeyboardEvent) {
 			{:else}
 				<div class="split">
 					<WeedsTable {attributes} {line} sweep={active} bind:active={row} />
-					<WeedsPanel attribute={attributes[row]} table={active} named={answer.named} {whoOrg} />
+					<WeedsPanel attribute={attributes[row]} table={active} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} />
 				</div>
 				<div class="foot">
 					<p class="count" aria-live="polite">

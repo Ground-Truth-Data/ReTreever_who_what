@@ -207,3 +207,115 @@ describe("the Stakeholders rows list who does what", () => {
 		expect(html(attr({ field: "OrganizationTable.website", kind: "link", ...filled }))).not.toContain('class="named');
 	});
 });
+
+const lands: NonNullable<WeedsAttributes["lands"]> = {
+	shaped: [
+		{ name: "Riverbank north reach", hectares: 42.6, where: "riverbank-north-reach-ab12cd34", outline: [[[0, 400], [1000, 380], [990, 620], [10, 600]]] },
+		{ name: "Heron islands", hectares: 9.4, where: null, outline: [[[100, 300], [400, 280], [380, 500]], [[600, 520], [900, 540], [760, 700]]] },
+		{ name: "Scattered plots", hectares: null, where: "scattered-plots-ef56gh78", outline: [] },
+	],
+	unshaped: ["Lower terraces"],
+	more: { shaped: 0, unshaped: 0 },
+};
+const whereLand = (segment: string) => `/where/${segment}`;
+const sites = (attribute: WeedsAttribute, list: WeedsAttributes["lands"] = lands) =>
+	render(WeedsPanel, { props: { attribute, table: "land", lands: list, whereLand } }).body.replace(/<!--[\s\S]*?-->/g, "");
+const heroOf = (out: string) => out.match(/<figure class="land-hero[\s\S]*?<\/figure>/)?.[0] ?? "";
+const LAND_ROWS = ["LandTable.landName", "LandTable.hectares", "PolygonTable.landName", "PolygonTable.geometry", "PolygonTable.hectaresCalc"];
+
+describe("the Sites rows draw the land", () => {
+	it("each row about a land's name, area or shape draws the largest land, named, with its area and its page on Where", () => {
+		for (const field of LAND_ROWS) {
+			const out = sites(attr({ field, kind: field.includes("ectares") ? "number" : "text", withheld: field === "PolygonTable.geometry" ? true : undefined, ...filled }));
+			const hero = heroOf(out);
+			expect(hero, field).toContain("Riverbank north reach");
+			expect(hero, field).toMatch(/42\.6/);
+			expect(hero, field).toMatch(/<a class="land-shape[^"]*" href="[^"]*\/where\/riverbank-north-reach-ab12cd34"[^>]*>[\s\S]*<path class="outline/);
+			expect(hero, field).toMatch(/<a class="land-go[^"]*" href="[^"]*\/where\/riverbank-north-reach-ab12cd34"/);
+			// The land replaces the row's single example.
+			expect(out, field).not.toContain('class="value');
+		}
+	});
+
+	it("the Map shape row draws the outline instead of the private note", () => {
+		const out = sites(attr({ field: "PolygonTable.geometry", withheld: true, ...filled }));
+		expect(out).toContain('class="land-shape');
+		expect(out).not.toContain('class="note');
+	});
+
+	it("a land in two parts draws both parts", () => {
+		const out = sites(attr({ field: "PolygonTable.geometry", withheld: true, ...filled }), { ...lands, shaped: [lands.shaped[1]] });
+		const d = heroOf(out).match(/<path class="outline[^"]*"[^>]*\sd="([^"]+)"/)?.[1] ?? "";
+		expect(d.match(/M/g)).toHaveLength(2);
+		expect(d.match(/Z/g)).toHaveLength(2);
+	});
+
+	it("a small outline for each land, the shown one pressed, each a button", () => {
+		const thumbs = sites(attr({ field: "LandTable.landName", ...filled })).match(/<button[^>]*class="land-thumb[\s\S]*?<\/button>/g) ?? [];
+		expect(thumbs).toHaveLength(3);
+		expect(thumbs[0]).toContain('aria-pressed="true"');
+		expect(thumbs[1]).toContain('aria-pressed="false"');
+		expect(thumbs[1]).toContain('aria-label="Heron islands"');
+		expect(thumbs[1]?.match(/M/g)?.length).toBeGreaterThanOrEqual(2);
+		// Too small to draw at this size: still a button that picks it, with no shape.
+		expect(thumbs[2]).not.toContain("<svg");
+	});
+
+	it("a land Where would not open is drawn and named, never linked", () => {
+		const hero = heroOf(sites(attr({ field: "LandTable.landName", ...filled }), { ...lands, shaped: [lands.shaped[1]] }));
+		expect(hero).toContain("Heron islands");
+		expect(hero).toContain('class="land-shape');
+		expect(hero).toContain("<path");
+		expect(hero).not.toMatch(/<a[\s>]/);
+	});
+
+	it("without the host's route to Where nothing is linked", () => {
+		const out = render(WeedsPanel, { props: { attribute: attr({ field: "LandTable.landName", ...filled }), table: "land", lands } }).body;
+		expect(heroOf(out)).toContain("Riverbank north reach");
+		expect(heroOf(out)).not.toMatch(/<a[\s>]/);
+	});
+
+	it("a land too small to draw is still named and linked, with no shape", () => {
+		const hero = heroOf(sites(attr({ field: "LandTable.landName", ...filled }), { ...lands, shaped: [lands.shaped[2]] }));
+		expect(hero).toContain("Scattered plots");
+		expect(hero).not.toContain('class="land-shape');
+		expect(hero).toMatch(/<a class="land-go[^"]*" href="[^"]*\/where\/scattered-plots-ef56gh78"/);
+		expect(hero).not.toContain('class="land-ha');
+	});
+
+	it("lands with no shape are named in one line", () => {
+		const one = sites(attr({ field: "LandTable.landName", ...filled }));
+		expect(part(one, "land-none")).toMatch(/^Lower terraces has no map shape yet\.$/);
+		const three = sites(attr({ field: "LandTable.landName", ...filled }), { ...lands, unshaped: ["A", "B", "C"], more: { shaped: 0, unshaped: 4 } });
+		expect(part(three, "land-none")).toMatch(/A, B, C\b[\s\S]*\b4\b/);
+		expect(sites(attr({ field: "LandTable.landName", ...filled }), { ...lands, unshaped: [] })).not.toContain('class="land-none');
+	});
+
+	it("past the cap it says how many more lands there are", () => {
+		expect(part(sites(attr({ field: "LandTable.landName", ...filled }), { ...lands, more: { shaped: 430, unshaped: 0 } }), "more")).toMatch(/\b430\b/);
+		expect(sites(attr({ field: "LandTable.landName", ...filled }))).not.toContain('class="more');
+	});
+
+	it("other Sites rows, and every row without lands, draw no land", () => {
+		expect(sites(attr({ field: "LandTable.landDesc", ...filled }))).not.toContain("land-hero");
+		expect(sites(attr({ field: "SurveyTable.radius", kind: "number", ...filled }))).not.toContain("land-hero");
+		const bare = render(WeedsPanel, { props: { attribute: attr({ field: "PolygonTable.geometry", withheld: true, ...filled }), table: "land" } }).body;
+		expect(bare).not.toContain("land-hero");
+		// Without lands the Map shape row is as it was: kept private.
+		expect(part(bare, "note")).toMatch(/private/i);
+	});
+});
+
+describe("the location rows say where they are", () => {
+	const note = (field: string) => part(sites(attr({ field, withheld: true, ...filled })), "note");
+	it("Latitude, Longitude and Centre point are on the map", () => {
+		for (const field of ["LandTable.latitude", "LandTable.longitude", "PolygonTable.centroid"]) {
+			expect(note(field), field).toBe("Shown on the map, not in this table.");
+		}
+	});
+
+	it("Plot centre and contact rows stay private", () => {
+		expect(note("SurveyTable.plotCenter")).toMatch(/private/i);
+		expect(part(html(attr({ field: "OrganizationTable.contactEmail", withheld: true, ...filled })), "note")).toMatch(/private/i);
+	});
+});
