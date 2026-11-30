@@ -545,7 +545,7 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 	{/snippet}
 
 	{#if weedsHref}
-		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {clipRoot} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} />
+		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {clipRoot} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} />
 		{#if tally}
 			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} traceHref={scoreHref} name={record?.name} {counts} />
 		{/if}
