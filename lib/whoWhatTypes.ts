@@ -98,6 +98,18 @@ export type WeedsAttributes = {
 		claims: { org: string; whoKey: string | null; trees: number | null; hectares: number | null; sites: number | null; on: string | null }[];
 		more: { orgs: number; claims: number };
 	};
+	/**
+	 * The Sites tab only: the lands in scope with a map shape, the largest mapped area first, then by name, capped.
+	 * `outline` is the land's polygons merged, one ring per part, each ring open (its last point joins its first),
+	 * in whole numbers in a 0–1000 box, y down, aspect kept and centred. `hectares` is the mapped area, null when
+	 * a polygon has none. `where` is the land's path word for `routes.whereLand`, null when Where would not open
+	 * it. `unshaped` names a few lands with no shape; `more` counts what each cap left out.
+	 */
+	lands?: {
+		shaped: { name: string; hectares: number | null; where: string | null; outline: [number, number][][] }[];
+		unshaped: string[];
+		more: { shaped: number; unshaped: number };
+	};
 };
 
 /** One weeds table's points in a tally. */
@@ -212,4 +224,6 @@ export type WhoWhatRoutes = {
 	whatProjectScore?: (key: string) => string;
 	/** An org's "show your rating" page. Absent → no link to it. */
 	whoOrgBadge?: (key: string) => string;
+	/** A land's page on the map, from its path word. Absent → no link to it. */
+	whereLand?: (segment: string) => string;
 };
