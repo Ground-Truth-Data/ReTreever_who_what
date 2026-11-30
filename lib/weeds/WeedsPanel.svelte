@@ -372,17 +372,10 @@ const showsValue = $derived(
 	}
 
 	.open-pts {
-		margin: 14px 0 0;
-		padding: 9px 12px;
-		border-left: 3px solid var(--color-gold-bar);
-		background: color-mix(in srgb, #000 28%, transparent);
-		font-size: 13px;
+		margin: 12px 0 0;
+		font-size: 0.88rem;
 		line-height: 1.4;
 		color: #cfd6ee;
-	}
-
-	.open-pts.full {
-		border-left-color: #cfd6ee;
 	}
 
 	.value {
@@ -585,7 +578,6 @@ const showsValue = $derived(
 
 		.open-pts {
 			margin-top: 8px;
-			padding: 6px 10px;
 			font-size: 12px;
 		}
 
