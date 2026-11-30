@@ -90,6 +90,21 @@ function onScroll() {
 	});
 }
 
+// A tap picks its row at once; a link inside the row still just opens.
+function onRowClick(e: MouseEvent, i: number) {
+	if ((e.target as Element).closest("a")) return;
+	activate(i, false);
+}
+
+function onRowKey(e: KeyboardEvent) {
+	const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+	if (!step) return;
+	e.preventDefault();
+	const i = Math.min(attributes.length - 1, Math.max(0, (active < 0 ? 0 : active) + step));
+	activate(i, true);
+	(table?.tBodies[0]?.rows[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
+}
+
 $effect(() => {
 	if (!table) return;
 	const seen = new ResizeObserver(() => measure());
@@ -136,7 +151,15 @@ const pointsLabel = (a: WeedsAttribute) =>
 				<tbody>
 					{#each attributes as a, i (a.field)}
 						{@const href = a.kind === "link" ? safeHref(a.example) : null}
-						<tr class:active={i === active} class:unfilled={a.filled === 0} data-field={a.field}>
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+						<tr
+							class:active={i === active}
+							class:unfilled={a.filled === 0}
+							data-field={a.field}
+							tabindex={i === (active < 0 ? 0 : active) ? 0 : -1}
+							onclick={(e) => onRowClick(e, i)}
+							onkeydown={onRowKey}
+						>
 							<th scope="row" class="name">{attributeLabel(a)}</th>
 							<td class="value {a.kind}">
 								<span class="shown">
@@ -317,6 +340,15 @@ const pointsLabel = (a: WeedsAttribute) =>
 	.unfilled .name,
 	.unfilled .shown {
 		color: color-mix(in srgb, var(--rtvr-on-dark) 58%, transparent);
+	}
+
+	tbody tr {
+		cursor: pointer;
+	}
+
+	tbody tr:focus-visible {
+		outline: 2px solid var(--color-gold-bar);
+		outline-offset: -2px;
 	}
 
 	tr.active .name {
