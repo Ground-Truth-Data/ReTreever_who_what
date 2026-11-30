@@ -96,11 +96,12 @@ function onRowClick(e: MouseEvent, i: number) {
 	activate(i, false);
 }
 
-function onRowKey(e: KeyboardEvent) {
+// From the focused row, not the active one: focusing a row can scroll the table, and that scroll moves `active`.
+function onRowKey(e: KeyboardEvent, from: number) {
 	const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
 	if (!step) return;
 	e.preventDefault();
-	const i = Math.min(attributes.length - 1, Math.max(0, (active < 0 ? 0 : active) + step));
+	const i = Math.min(attributes.length - 1, Math.max(0, from + step));
 	activate(i, true);
 	(table?.tBodies[0]?.rows[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
 }
@@ -158,7 +159,7 @@ const pointsLabel = (a: WeedsAttribute) =>
 							data-field={a.field}
 							tabindex={i === (active < 0 ? 0 : active) ? 0 : -1}
 							onclick={(e) => onRowClick(e, i)}
-							onkeydown={onRowKey}
+							onkeydown={(e) => onRowKey(e, i)}
 						>
 							<th scope="row" class="name">{attributeLabel(a)}</th>
 							<td class="value {a.kind}">

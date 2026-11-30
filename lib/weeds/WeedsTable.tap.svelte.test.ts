@@ -106,6 +106,10 @@ describe("a tap picks a row", () => {
 		expect(state.active).toBe(1);
 		key(rows[1], "Enter");
 		expect(state.active).toBe(1);
+		// A step is from the row that has focus, wherever a scroll left the active one.
+		click(rows[0]);
+		key(rows[2], "ArrowUp");
+		expect(state.active).toBe(1);
 	});
 
 	it("after a tap, the page's next scroll moves the active row again", () => {

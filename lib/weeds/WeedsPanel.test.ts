@@ -124,10 +124,10 @@ describe("the Stakeholders rows list who does what", () => {
 		const orgs = list.match(/<li class="org[\s\S]*?<\/li>/g) ?? [];
 		expect(orgs).toHaveLength(2);
 		expect(orgs[0]).toContain("Riverbend Forest");
-		expect(orgs[0].match(/class="role\b(?! miss)/g)).toHaveLength(2);
+		expect(orgs[0]?.match(/class="role\b(?! miss)/g)).toHaveLength(2);
 		expect(orgs[0]).toContain("Landowner");
 		expect(orgs[1]).toContain("Kijani Seedlings");
-		expect(orgs[1].match(/class="role miss/g)).toHaveLength(1);
+		expect(orgs[1]?.match(/class="role miss/g)).toHaveLength(1);
 		// The list replaces the row's single example.
 		expect(out).not.toContain('class="value');
 	});
@@ -182,6 +182,12 @@ describe("the Stakeholders rows list who does what", () => {
 		expect(part(orgs, "more")).toMatch(/\b8\b/);
 		expect(listed(attr({ field: "ClaimTable.claimQty", kind: "number", ...filled }))).not.toContain('class="more');
 		expect(listed(attr({ field: "ClaimTable.claimQty", kind: "number", ...filled }), { ...named, more: { orgs: 0, claims: 1866 } })).toMatch(/class="more[^"]*">[^<]*1,866/);
+	});
+
+	it("a scope with no claims draws no claim list", () => {
+		const out = listed(attr({ field: "ClaimTable.claimQty", kind: "number", filled: 0, records: 0 }), { ...named, claims: [] });
+		expect(out).not.toContain('class="named');
+		expect(out).not.toContain('class="more');
 	});
 
 	it("withheld contact rows, other rows and other tabs list nothing", () => {

@@ -155,7 +155,7 @@ const showsValue = $derived(
 						</dl>
 					{/if}
 
-					{#if named && (orgList === "roles" || orgList === "orgs")}
+					{#if named && named.orgs.length > 0 && (orgList === "roles" || orgList === "orgs")}
 						<dl class="named" data-list={orgList}>
 							<dt>
 								{orgList === "roles"
@@ -174,7 +174,7 @@ const showsValue = $derived(
 								{@render more(named.more.orgs)}
 							</dd>
 						</dl>
-					{:else if named && (orgList === "website" || orgList === "treesAYear")}
+					{:else if named && named.orgs.length > 0 && (orgList === "website" || orgList === "treesAYear")}
 						<dl class="named per" data-list={orgList}>
 							{#each named.orgs as o, k (k)}
 								{@const site = orgList === "website" && o.website !== null ? safeHref(o.website) : null}
@@ -193,7 +193,7 @@ const showsValue = $derived(
 							{/each}
 						</dl>
 						{@render more(named.more.orgs)}
-					{:else if named && claimValue}
+					{:else if named && named.claims.length > 0 && claimValue}
 						<dl class="named per" data-list="claims">
 							{#each named.claims as c, k (k)}
 								{@const shown = claimValue(c)}
