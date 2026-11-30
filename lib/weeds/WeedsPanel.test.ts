@@ -230,7 +230,7 @@ describe("the Sites rows draw the land", () => {
 			const hero = heroOf(out);
 			expect(hero, field).toContain("Riverbank north reach");
 			expect(hero, field).toMatch(/42\.6/);
-			expect(hero, field).toMatch(/<a class="land-shape[^"]*" href="[^"]*\/where\/riverbank-north-reach-ab12cd34"[^>]*>[\s\S]*<path class="outline/);
+			expect(hero, field).toMatch(/<a class="land-shape[^"]*" href="[^"]*\/where\/riverbank-north-reach-ab12cd34"[^>]*>[\s\S]*<path class="land-line/);
 			expect(hero, field).toMatch(/<a class="land-go[^"]*" href="[^"]*\/where\/riverbank-north-reach-ab12cd34"/);
 			// The land replaces the row's single example.
 			expect(out, field).not.toContain('class="value');
@@ -245,7 +245,7 @@ describe("the Sites rows draw the land", () => {
 
 	it("a land in two parts draws both parts", () => {
 		const out = sites(attr({ field: "PolygonTable.geometry", withheld: true, ...filled }), { ...lands, shaped: [lands.shaped[1]] });
-		const d = heroOf(out).match(/<path class="outline[^"]*"[^>]*\sd="([^"]+)"/)?.[1] ?? "";
+		const d = heroOf(out).match(/<path class="land-line[^"]*"[^>]*\sd="([^"]+)"/)?.[1] ?? "";
 		expect(d.match(/M/g)).toHaveLength(2);
 		expect(d.match(/Z/g)).toHaveLength(2);
 	});

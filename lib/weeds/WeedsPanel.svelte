@@ -135,7 +135,7 @@ const showsValue = $derived(
 {#snippet shape(outline: Lands["shaped"][number]["outline"], w: number, h: number, px: number)}
 	{#if outline.length > 0}
 		{@const s = shapeOf(outline, w, h, px)}
-		<svg viewBox={s.viewBox} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="outline" pathLength="1" stroke-width={s.stroke} d={s.d} /></svg>
+		<svg viewBox={s.viewBox} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="land-line" pathLength="1" stroke-width={s.stroke} d={s.d} /></svg>
 	{/if}
 {/snippet}
 
@@ -643,22 +643,22 @@ const showsValue = $derived(
 		overflow: visible;
 	}
 
-	.outline {
+	.land-line {
 		fill: color-mix(in srgb, #fad702 16%, transparent);
 		stroke: #fad702;
 		stroke-linejoin: round;
 		transition: fill 160ms ease-out;
 	}
 
-	.land-shape .outline {
+	.land-shape .land-line {
 		stroke-dasharray: 1;
 		stroke-dashoffset: 1;
 		animation: draw 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 	}
 
-	a.land-shape:hover .outline,
-	a.land-shape:focus-visible .outline,
-	.land-thumb:hover .outline {
+	a.land-shape:hover .land-line,
+	a.land-shape:focus-visible .land-line,
+	.land-thumb:hover .land-line {
 		fill: color-mix(in srgb, #fad702 30%, transparent);
 	}
 
@@ -752,12 +752,12 @@ const showsValue = $derived(
 			animation: none;
 		}
 
-		.land-shape .outline {
+		.land-shape .land-line {
 			animation: none;
 			stroke-dashoffset: 0;
 		}
 
-		.outline {
+		.land-line {
 			transition: none;
 		}
 	}
@@ -819,6 +819,20 @@ const showsValue = $derived(
 
 		.value {
 			margin-top: 10px;
+		}
+
+		.lands {
+			margin-top: 10px;
+		}
+
+		.land-shape {
+			aspect-ratio: 5 / 2;
+		}
+
+		.land-thumb {
+			width: 48px;
+			height: 34px;
+			padding: 4px;
 		}
 	}
 </style>
