@@ -16,12 +16,15 @@ let {
 	attributes,
 	line = null,
 	sweep = undefined,
+	active = $bindable(-1),
 }: {
 	attributes: WeedsAttribute[];
 	/** Where the page's scroll line is through this table, 0 to 1; null while the reader is not in the weeds. */
 	line?: number | null;
 	/** A new value is a new table: it opens at its top and its rows count again. */
 	sweep?: unknown;
+	/** The row under the line, as an index into `attributes`; -1 before the reader reaches the table. */
+	active?: number;
 } = $props();
 
 let wrap = $state<HTMLDivElement>();
@@ -29,7 +32,6 @@ let table = $state<HTMLTableElement>();
 let rowBoxes: { top: number; h: number }[] = [];
 let headH = $state(0);
 let tableW = $state(0);
-let active = $state(-1);
 let band = $state({ top: 0, h: 0 });
 let edge = $state({ bottom: false });
 // A scroll this table made itself, to keep the active row in view, is not the reader's.
