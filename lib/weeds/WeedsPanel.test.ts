@@ -17,7 +17,9 @@ const attr = (more: Partial<WeedsAttribute>): WeedsAttribute => ({
 
 const html = (attribute: WeedsAttribute | undefined) =>
 	render(WeedsPanel, { props: { attribute, table: "stakeholders" } }).body.replace(/<!--[\s\S]*?-->/g, "");
-const part = (out: string, cls: string) => out.match(new RegExp(`<[a-z0-9]+ class="${cls}\\b[^"]*"[^>]*>([\\s\\S]*?)</`))?.[1] ?? null;
+// An element's text, its inner tags dropped: the open-points figure sits in its own <b>.
+const part = (out: string, cls: string) =>
+	out.match(new RegExp(`<([a-z0-9]+) class="${cls}\\b[^"]*"[^>]*>([\\s\\S]*?)</\\1>`))?.[2].replace(/<[^>]*>/g, "") ?? null;
 const count = (out: string, cls: string) => out.match(new RegExp(`class="cell\\b[^"]*\\b${cls}\\b`, "g"))?.length ?? 0;
 
 describe("the weeds panel explains one attribute", () => {
@@ -35,6 +37,8 @@ describe("the weeds panel explains one attribute", () => {
 		// 1,101 − 993 = 108 open, and 1 of 4 records left it blank.
 		const open = part(out, "open-pts");
 		expect(open).toMatch(/\b108\b[\s\S]*\b1\b[\s\S]*\b4\b/);
+		// The figure is set apart from its words.
+		expect(out).toMatch(/class="open-pts[^"]*">[^<]*<b[^>]*>108<\/b>/);
 		expect(out).toContain("Riverbend");
 	});
 

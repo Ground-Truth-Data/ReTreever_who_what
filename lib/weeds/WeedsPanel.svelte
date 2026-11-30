@@ -59,6 +59,9 @@ const open = $derived(
 );
 // What the row is worth as the panel shows it, whole: the plural follows the figure the reader sees.
 const worth = $derived(attribute && scored ? Math.round(attribute.pointsAvailable as number) : 0);
+// Stands in for {points} so the figure can be set apart from the words around it, in any word order.
+const MARK = "\u0000";
+const around = (text: string): [string, string] => [text.slice(0, text.indexOf(MARK)), text.slice(text.indexOf(MARK) + MARK.length)];
 const lit = $derived(attribute ? Math.min(attribute.filled, attribute.records) : 0);
 const href = $derived(attribute?.kind === "link" ? safeHref(attribute.example) : null);
 
@@ -130,13 +133,15 @@ const showsValue = $derived(
 
 					{#if scored}
 						{#if attribute.filled === 0}
-							<p class="open-pts">{m.ww_rating_panel_unfilled({ points: fullCount(worth), n: worth })}</p>
+							{@const [before, after] = around(m.ww_rating_panel_unfilled({ points: MARK, n: worth }))}
+							<p class="open-pts">{before}<b>{fullCount(worth)}</b>{after}</p>
 						{:else if open <= 0}
 							<p class="open-pts full">{m.ww_rating_panel_full()}</p>
 						{:else}
-							<p class="open-pts">
-								{m.ww_rating_panel_open({ points: fullCount(open), n: open, blank: fullCount(attribute.records - lit), records: recordsOf(attribute) })}
-							</p>
+							{@const [before, after] = around(
+								m.ww_rating_panel_open({ points: MARK, n: open, blank: fullCount(attribute.records - lit), records: recordsOf(attribute) }),
+							)}
+							<p class="open-pts">{before}<b>{fullCount(open)}</b>{after}</p>
 						{/if}
 					{/if}
 
@@ -371,11 +376,18 @@ const showsValue = $derived(
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* Plain, as a row of Where's marker box reads: only the figure is lit. */
 	.open-pts {
 		margin: 12px 0 0;
 		font-size: 0.88rem;
 		line-height: 1.4;
 		color: #cfd6ee;
+	}
+
+	.open-pts b {
+		color: #fad702;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.value {
