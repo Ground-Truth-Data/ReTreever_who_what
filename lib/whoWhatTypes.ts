@@ -87,6 +87,17 @@ export type WeedsAttributes = {
 	attributes: WeedsAttribute[];
 	platforms: string[];
 	projects?: WeedsProjectList;
+	/**
+	 * The Stakeholders tab only: who does what, capped. `orgs` are the tab's organizations, most complete first, each
+	 * with its roles in the reader's words (empty when no row names one) and `whoKey`, the key its rating page answers
+	 * to, null when it has none. `claims` are their current claims, most complete first; `on` is an ISO date. `more`
+	 * counts what each cap left out.
+	 */
+	named?: {
+		orgs: { name: string; whoKey: string | null; roles: string[]; website: string | null; treesAYear: number | null }[];
+		claims: { org: string; whoKey: string | null; trees: number | null; hectares: number | null; sites: number | null; on: string | null }[];
+		more: { orgs: number; claims: number };
+	};
 };
 
 /** One weeds table's points in a tally. */
