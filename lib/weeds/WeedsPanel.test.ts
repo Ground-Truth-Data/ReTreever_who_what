@@ -1,7 +1,7 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
 import WeedsPanel from "./WeedsPanel.svelte";
-import type { WeedsAttribute } from "../whoWhatTypes";
+import type { WeedsAttribute, WeedsAttributes } from "../whoWhatTypes";
 
 const attr = (more: Partial<WeedsAttribute>): WeedsAttribute => ({
 	field: "OrganizationTable.website",
@@ -96,5 +96,97 @@ describe("the weeds panel explains one attribute", () => {
 		const out = html(undefined);
 		expect(out).not.toContain("data-field");
 		expect(out).not.toContain('class="title');
+	});
+});
+
+const named: NonNullable<WeedsAttributes["named"]> = {
+	orgs: [
+		{ name: "Riverbend Forest", whoKey: "p-riverbend", roles: ["Developer", "Landowner"], website: "https://riverbend.example/", treesAYear: 25000 },
+		{ name: "Kijani Seedlings", whoKey: null, roles: [], website: null, treesAYear: null },
+	],
+	claims: [
+		{ org: "Northwind Fund", whoKey: "p-northwind", trees: 120000, hectares: null, sites: null, on: "2025-03-14T00:00:00.000Z" },
+		{ org: "Seedline", whoKey: null, trees: null, hectares: 85, sites: 3, on: null },
+	],
+	more: { orgs: 8, claims: 0 },
+};
+const whoOrg = (key: string) => `/who/${key}`;
+const listed = (attribute: WeedsAttribute, list: WeedsAttributes["named"] = named) =>
+	render(WeedsPanel, { props: { attribute, table: "stakeholders", named: list, whoOrg } }).body.replace(/<!--[\s\S]*?-->/g, "");
+const listOf = (out: string) => out.match(/<dl class="named[\s\S]*?<\/dl>/)?.[0] ?? "";
+const rowsOf = (out: string) => listOf(out).match(/<div class="row[\s\S]*?<\/div>/g) ?? [];
+const filled = { filled: 1, records: 2, example: "x" };
+
+describe("the Stakeholders rows list who does what", () => {
+	it("a Role row lists each org with its role pills, and a pill saying none when it has no role", () => {
+		const out = listed(attr({ field: "StakeholderTable.stakeholderCategory", ...filled }));
+		const list = listOf(out);
+		const orgs = list.match(/<li class="org[\s\S]*?<\/li>/g) ?? [];
+		expect(orgs).toHaveLength(2);
+		expect(orgs[0]).toContain("Riverbend Forest");
+		expect(orgs[0].match(/class="role\b(?! miss)/g)).toHaveLength(2);
+		expect(orgs[0]).toContain("Landowner");
+		expect(orgs[1]).toContain("Kijani Seedlings");
+		expect(orgs[1].match(/class="role miss/g)).toHaveLength(1);
+		// The list replaces the row's single example.
+		expect(out).not.toContain('class="value');
+	});
+
+	it("the Organization row lists the same orgs, counted with the ones past the cap", () => {
+		const list = listOf(listed(attr({ field: "OrganizationTable.organizationName", ...filled })));
+		expect(list.match(/<li class="org/g)).toHaveLength(2);
+		expect(list).toMatch(/<dt[^>]*>[^<]*\b10\b/);
+	});
+
+	it("an org links to its rating page only when it has a key", () => {
+		const list = listOf(listed(attr({ field: "OrganizationTable.organizationName", ...filled })));
+		expect(list).toMatch(/<a class="org-name[^"]*" href="[^"]*\/who\/p-riverbend">Riverbend Forest<\/a>/);
+		expect(list).toMatch(/<span class="org-name[^"]*">Kijani Seedlings<\/span>/);
+		const plain = render(WeedsPanel, { props: { attribute: attr({ field: "OrganizationTable.organizationName", ...filled }), table: "stakeholders", named } }).body;
+		expect(plain).not.toMatch(/class="org-name[^"]*" href/);
+	});
+
+	it("a Website row gives each org its link, or says one did not publish one", () => {
+		const rows = rowsOf(listed(attr({ field: "OrganizationTable.website", kind: "link", ...filled })));
+		expect(rows).toHaveLength(2);
+		expect(rows[0]).toContain('href="https://riverbend.example/"');
+		expect(rows[1]).toContain("Kijani Seedlings");
+		expect(rows[1]).toContain('class="unpublished');
+		expect(rows[1]).not.toMatch(/<dd>[\s\S]*<a /);
+	});
+
+	it("a Trees a year row gives each org its number, or says it did not publish one", () => {
+		const rows = rowsOf(listed(attr({ field: "OrganizationTable.treeCapAnnualQty", kind: "number", ...filled })));
+		expect(rows[0]).toContain("25,000");
+		expect(rows[1]).toContain('class="unpublished');
+	});
+
+	it("a claim row gives each claim its value by org", () => {
+		const trees = rowsOf(listed(attr({ field: "ClaimTable.claimQty", kind: "number", ...filled })));
+		expect(trees).toHaveLength(2);
+		expect(trees[0]).toContain("Northwind Fund");
+		expect(trees[0]).toContain("120,000");
+		expect(trees[1]).toContain('class="unpublished');
+		const ha = rowsOf(listed(attr({ field: "ClaimTable.claimHectares", kind: "number", ...filled })));
+		expect(ha[0]).toContain('class="unpublished');
+		expect(ha[1]).toContain("85");
+		const sites = rowsOf(listed(attr({ field: "ClaimTable.claimSites", kind: "number", ...filled })));
+		expect(sites[1]).toMatch(/\b3\b/);
+		const on = rowsOf(listed(attr({ field: "ClaimTable.claimDt", kind: "date", ...filled })));
+		expect(on[0]).toContain("2025");
+		expect(on[1]).toContain('class="unpublished');
+	});
+
+	it("past the cap it says how many more, and nothing when none are left out", () => {
+		const orgs = listed(attr({ field: "OrganizationTable.website", kind: "link", ...filled }));
+		expect(part(orgs, "more")).toMatch(/\b8\b/);
+		expect(listed(attr({ field: "ClaimTable.claimQty", kind: "number", ...filled }))).not.toContain('class="more');
+		expect(listed(attr({ field: "ClaimTable.claimQty", kind: "number", ...filled }), { ...named, more: { orgs: 0, claims: 1866 } })).toMatch(/class="more[^"]*">[^<]*1,866/);
+	});
+
+	it("withheld contact rows, other rows and other tabs list nothing", () => {
+		expect(listed(attr({ field: "OrganizationTable.contactEmail", withheld: true, ...filled }))).not.toContain('class="named');
+		expect(listed(attr({ field: "OrganizationTable.organizationDesc", ...filled }))).not.toContain('class="named');
+		expect(html(attr({ field: "OrganizationTable.website", kind: "link", ...filled }))).not.toContain('class="named');
 	});
 });

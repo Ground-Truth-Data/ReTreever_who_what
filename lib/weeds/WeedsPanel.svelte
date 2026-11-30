@@ -3,18 +3,28 @@
 // attribute is worth, how many records publish it, and the points still open.
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
-import { attributeText, EMPTY, fullCount } from "./weedsFormat";
+import { localizeHref } from "$parent/src/lib/paraglide/runtime";
+import { attributeText, EMPTY, formatWeedsDate, fullCount, linkLabel } from "./weedsFormat";
 import { safeHref } from "./safeHref";
 import { TABLE_LABELS } from "./tallyMath";
-import type { WeedsAttribute, WeedsTable } from "../whoWhatTypes";
+import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
+
+type Named = NonNullable<WeedsAttributes["named"]>;
+type Claim = Named["claims"][number];
 
 let {
 	attribute,
 	table,
+	named = undefined,
+	whoOrg = undefined,
 }: {
 	/** The table's active row; absent before the reader reaches the table. */
 	attribute: WeedsAttribute | undefined;
 	table: WeedsTable;
+	/** The Stakeholders answer's who-does-what; absent on every other tab. */
+	named?: WeedsAttributes["named"];
+	/** The host's org rating page; absent, org names are plain text. */
+	whoOrg?: (key: string) => string;
 } = $props();
 
 // Past this many records one cell each stops reading as a count; a single bar says the same.
@@ -49,8 +59,38 @@ const open = $derived(
 );
 const lit = $derived(attribute ? Math.min(attribute.filled, attribute.records) : 0);
 const href = $derived(attribute?.kind === "link" ? safeHref(attribute.example) : null);
-const showsValue = $derived(attribute && !attribute.withheld && attribute.filled > 0 && attribute.example !== null);
+
+// Which Stakeholders rows list who does what, and how. Contact rows are withheld and list nothing.
+const ORG_LISTS: Record<string, "roles" | "orgs" | "website" | "treesAYear"> = {
+	"StakeholderTable.stakeholderCategory": "roles",
+	"OrganizationTable.organizationName": "orgs",
+	"OrganizationTable.website": "website",
+	"OrganizationTable.treeCapAnnualQty": "treesAYear",
+};
+const CLAIM_LISTS: Record<string, (c: Claim) => string | null> = {
+	"ClaimTable.claimQty": (c) => (c.trees === null ? null : m.ww_rating_panel_trees({ count: fullCount(c.trees), n: c.trees })),
+	"ClaimTable.claimHectares": (c) => (c.hectares === null ? null : m.ww_rating_panel_hectares({ count: fullCount(c.hectares) })),
+	"ClaimTable.claimSites": (c) => (c.sites === null ? null : m.ww_rating_panel_sites({ count: fullCount(c.sites), n: c.sites })),
+	"ClaimTable.claimDt": (c) => (c.on === null ? null : formatWeedsDate(c.on)),
+};
+
+const orgList = $derived(named && attribute && !attribute.withheld ? ORG_LISTS[attribute.field] : undefined);
+const claimValue = $derived(named && attribute && !attribute.withheld ? CLAIM_LISTS[attribute.field] : undefined);
+const orgHref = (whoKey: string | null) => (whoKey && whoOrg ? localizeHref(whoOrg(whoKey)) : null);
+
+const showsValue = $derived(
+	attribute && !attribute.withheld && attribute.filled > 0 && attribute.example !== null && !orgList && !claimValue,
+);
 </script>
+
+{#snippet org(name: string, whoKey: string | null)}
+	{@const to = orgHref(whoKey)}
+	{#if to}<a class="org-name" href={to}>{name}</a>{:else}<span class="org-name">{name}</span>{/if}
+{/snippet}
+
+{#snippet more(count: number)}
+	{#if count > 0}<p class="more">{m.ww_rating_panel_more({ count: fullCount(count) })}</p>{/if}
+{/snippet}
 
 <aside class="weeds-panel" aria-label={m.ww_rating_panel_label()} data-field={attribute?.field}>
 	<div class="body">
@@ -113,6 +153,59 @@ const showsValue = $derived(attribute && !attribute.withheld && attribute.filled
 								{/if}
 							</dd>
 						</dl>
+					{/if}
+
+					{#if named && (orgList === "roles" || orgList === "orgs")}
+						<dl class="named" data-list={orgList}>
+							<dt>
+								{orgList === "roles"
+									? m.ww_rating_panel_who_does_what()
+									: m.ww_rating_panel_n_organization({ count: fullCount(named.orgs.length + named.more.orgs), n: named.orgs.length + named.more.orgs })}
+							</dt>
+							<dd>
+								<ul class="orgs">
+									{#each named.orgs as o, k (k)}
+										<li class="org">
+											{@render org(o.name, o.whoKey)}
+											{#each o.roles as r (r)}<span class="role">{r}</span>{:else}<span class="role miss">{m.ww_rating_panel_no_role()}</span>{/each}
+										</li>
+									{/each}
+								</ul>
+								{@render more(named.more.orgs)}
+							</dd>
+						</dl>
+					{:else if named && (orgList === "website" || orgList === "treesAYear")}
+						<dl class="named per" data-list={orgList}>
+							{#each named.orgs as o, k (k)}
+								{@const site = orgList === "website" && o.website !== null ? safeHref(o.website) : null}
+								<div class="row">
+									<dt>{@render org(o.name, o.whoKey)}</dt>
+									<dd>
+										{#if orgList === "website" && o.website !== null}
+											{#if site}<a href={site} rel="noopener" target="_blank">{linkLabel(o.website)}</a>{:else}{o.website}{/if}
+										{:else if orgList === "treesAYear" && o.treesAYear !== null}
+											{m.ww_rating_panel_trees_a_year({ count: fullCount(o.treesAYear), n: o.treesAYear })}
+										{:else}
+											<span class="unpublished">{m.ww_rating_panel_not_published()}</span>
+										{/if}
+									</dd>
+								</div>
+							{/each}
+						</dl>
+						{@render more(named.more.orgs)}
+					{:else if named && claimValue}
+						<dl class="named per" data-list="claims">
+							{#each named.claims as c, k (k)}
+								{@const shown = claimValue(c)}
+								<div class="row">
+									<dt>{@render org(c.org, c.whoKey)}</dt>
+									<dd>
+										{#if shown === null}<span class="unpublished">{m.ww_rating_panel_not_published()}</span>{:else}{shown}{/if}
+									</dd>
+								</div>
+							{/each}
+						</dl>
+						{@render more(named.more.claims)}
 					{/if}
 				</div>
 			{/key}
@@ -341,6 +434,82 @@ const showsValue = $derived(attribute && !attribute.withheld && attribute.filled
 	a:focus-visible {
 		outline: 2px solid #fad702;
 		outline-offset: 1px;
+	}
+
+	.named {
+		margin: 16px 0 0;
+		font-size: 0.88rem;
+		line-height: 1.35;
+	}
+
+	.named > dt {
+		margin-bottom: 6px;
+		color: #cfd6ee;
+	}
+
+	.named dd {
+		margin: 0;
+		min-width: 0;
+		color: #fff;
+		overflow-wrap: anywhere;
+	}
+
+	.orgs {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.org + .org {
+		margin-top: 0.35rem;
+	}
+
+	/* As Where's drawer lines an org up: the name, then its roles after it. */
+	.role {
+		display: inline-block;
+		margin-left: 0.4em;
+		padding: 0 6px;
+		border-radius: 999px;
+		font-size: 0.78em;
+		line-height: 1.6;
+		color: #000;
+		background: #cfd6ee;
+		white-space: nowrap;
+	}
+
+	.role.miss {
+		color: #cfd6ee;
+		background: transparent;
+		border: 1px dashed #cfd6ee;
+	}
+
+	.per .row {
+		display: flex;
+		gap: 0.6rem;
+		margin-bottom: 0.45rem;
+	}
+
+	.per .row dt {
+		flex: 0 1 45%;
+		min-width: 0;
+		color: #cfd6ee;
+		overflow-wrap: anywhere;
+	}
+
+	.per .row dd {
+		flex: 1 1 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.unpublished {
+		color: #cfd6ee;
+		font-style: italic;
+	}
+
+	.more {
+		margin: 6px 0 0;
+		font-size: 12px;
+		color: #cfd6ee;
 	}
 
 	.note,

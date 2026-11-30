@@ -593,5 +593,58 @@
 				"nPlural=*": "{count} sources"
 			}
 		}
+	],
+	"ww_rating_panel_who_does_what": "Who does what",
+	"ww_rating_panel_no_role": "no role given",
+	"ww_rating_panel_not_published": "not published",
+	"ww_rating_panel_more": "and {count} more",
+	"ww_rating_panel_trees_a_year": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} tree a year",
+				"nPlural=*": "{count} trees a year"
+			}
+		}
+	],
+	"ww_rating_panel_trees": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} tree",
+				"nPlural=*": "{count} trees"
+			}
+		}
+	],
+	"ww_rating_panel_hectares": "{count} ha",
+	"ww_rating_panel_sites": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} site",
+				"nPlural=*": "{count} sites"
+			}
+		}
 	]
 }
