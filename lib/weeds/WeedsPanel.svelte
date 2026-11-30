@@ -1,0 +1,425 @@
+<script lang="ts">
+// Beside the weeds table, in Where's marker-box dress: what the active row's
+// attribute is worth, how many records publish it, and the points still open.
+import { m } from "$parent/src/lib/paraglide/messages";
+import { attributeLabel } from "./columnLabels";
+import { attributeText, EMPTY, fullCount } from "./weedsFormat";
+import { safeHref } from "./safeHref";
+import { TABLE_LABELS } from "./tallyMath";
+import type { WeedsAttribute, WeedsTable } from "../whoWhatTypes";
+
+let {
+	attribute,
+	table,
+}: {
+	/** The table's active row; absent before the reader reaches the table. */
+	attribute: WeedsAttribute | undefined;
+	table: WeedsTable;
+} = $props();
+
+// Past this many records one cell each stops reading as a count; a single bar says the same.
+const CELLS_MAX = 24;
+
+// Keyed by the record table a field belongs to, the part of `field` before the dot.
+const NOUNS: Record<string, (inputs: { count: string; n: number }) => string> = {
+	ProjectTable: m.ww_rating_panel_n_project,
+	CropTable: m.ww_rating_panel_n_crop,
+	SpeciesTable: m.ww_rating_panel_n_species,
+	PlantingTable: m.ww_rating_panel_n_planting,
+	LandTable: m.ww_rating_panel_n_land,
+	PolygonTable: m.ww_rating_panel_n_polygon,
+	SurveyTable: m.ww_rating_panel_n_survey,
+	MiscTable: m.ww_rating_panel_n_misc,
+	OrganizationTable: m.ww_rating_panel_n_organization,
+	StakeholderTable: m.ww_rating_panel_n_stakeholder,
+	ClaimTable: m.ww_rating_panel_n_claim,
+	SourceTable: m.ww_rating_panel_n_source,
+};
+
+/** "4 organizations"; a record table with no words here reads as the bare count. */
+function recordsOf(a: WeedsAttribute): string {
+	const noun = NOUNS[a.field.split(".")[0]];
+	return noun ? noun({ count: fullCount(a.records), n: a.records }) : fullCount(a.records);
+}
+
+const scored = $derived(attribute && attribute.pointsAwarded !== null && attribute.pointsAvailable !== null);
+// Open points are what the reader can check against the two figures shown, so both are rounded first.
+const open = $derived(
+	attribute && scored ? Math.round(attribute.pointsAvailable as number) - Math.round(attribute.pointsAwarded as number) : 0,
+);
+const lit = $derived(attribute ? Math.min(attribute.filled, attribute.records) : 0);
+const href = $derived(attribute?.kind === "link" ? safeHref(attribute.example) : null);
+const showsValue = $derived(attribute && !attribute.withheld && attribute.filled > 0 && attribute.example !== null);
+</script>
+
+<aside class="weeds-panel" aria-label={m.ww_rating_panel_label()} data-field={attribute?.field}>
+	<div class="body">
+		{#if attribute}
+			{#key attribute.field}
+				<div class="swap">
+					<p class="eyebrow">{TABLE_LABELS[table]} · {recordsOf(attribute)}</p>
+					<div class="head">
+						<h3 class="title">{attributeLabel(attribute)}</h3>
+						<p class="score">
+							{#if scored}
+								<span class="awarded">{fullCount(attribute.pointsAwarded as number)}</span>
+								<span class="available">/ {fullCount(attribute.pointsAvailable as number)}</span>
+								<span class="unit">{m.ww_rating_panel_points()}</span>
+							{:else}
+								<span class="awarded">{EMPTY}</span>
+							{/if}
+						</p>
+					</div>
+
+					<div class="records">
+						{#if attribute.records <= CELLS_MAX}
+							<div class="cells" aria-hidden="true">
+								{#each { length: attribute.records } as _, k (k)}
+									<span class="cell" class:on={k < lit && !attribute.withheld} class:hid={k < lit && attribute.withheld}></span>
+								{/each}
+							</div>
+						{:else}
+							<div class="bar" class:hid={attribute.withheld} aria-hidden="true">
+								<span class="fill" style:width="{attribute.records ? (lit / attribute.records) * 100 : 0}%"></span>
+							</div>
+						{/if}
+						<p class="caption">{m.ww_rating_panel_filled({ filled: fullCount(attribute.filled), records: recordsOf(attribute) })}</p>
+					</div>
+
+					{#if scored}
+						{#if attribute.filled === 0}
+							<p class="open-pts">{m.ww_rating_panel_unfilled({ points: fullCount(attribute.pointsAvailable as number), n: Math.round(attribute.pointsAvailable as number) })}</p>
+						{:else if open <= 0}
+							<p class="open-pts full">{m.ww_rating_panel_full()}</p>
+						{:else}
+							<p class="open-pts">
+								{m.ww_rating_panel_open({ points: fullCount(open), n: open, blank: fullCount(attribute.records - lit), records: recordsOf(attribute) })}
+							</p>
+						{/if}
+					{/if}
+
+					{#if attribute.withheld && attribute.filled > 0}
+						<p class="note">{m.ww_rating_panel_withheld()}</p>
+					{:else if showsValue}
+						<dl class="value">
+							<dt>{m.ww_rating_weeds_col_value()}</dt>
+							<dd class={attribute.kind}>
+								{#if href}
+									<a {href} rel="noopener" target="_blank">{attribute.example}</a>
+								{:else if attribute.kind === "names" && Array.isArray(attribute.example)}
+									{#each attribute.example as s, k (k)}<span class="name">{s.name}{#if s.scientific}<small class="sci">{s.scientific}</small>{/if}</span>{/each}
+								{:else}
+									{attributeText(attribute)}
+								{/if}
+							</dd>
+						</dl>
+					{/if}
+				</div>
+			{/key}
+		{:else}
+			<p class="idle">{m.ww_rating_panel_idle()}</p>
+		{/if}
+	</div>
+</aside>
+
+<style>
+	/* Where's marker box: a hand-cut quad, half see-through slate with its edge, cut here by clip-path. */
+	.weeds-panel {
+		position: relative;
+		isolation: isolate;
+		box-sizing: border-box;
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		font-family: var(--rt-font-web);
+		color: #fff;
+	}
+
+	.weeds-panel::before,
+	.weeds-panel::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		clip-path: polygon(0.3% 0.4%, 99.6% 0.7%, 99.4% 99.5%, 0.9% 99%);
+	}
+
+	.weeds-panel::before {
+		background: color-mix(in srgb, #6270a4 50%, transparent);
+	}
+
+	.weeds-panel::after {
+		box-shadow: inset 0 0 0 1.5px #6472a7;
+	}
+
+	.body {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 22px 20px 18px;
+	}
+
+	.swap {
+		animation: swap 180ms ease-out;
+	}
+
+	@keyframes swap {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+
+	.eyebrow {
+		margin: 0 0 6px;
+		font-size: 11px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #cfd6ee;
+	}
+
+	.title {
+		margin: 0;
+		font-family: var(--rt-font-display);
+		font-weight: normal;
+		font-size: 1.35rem;
+		line-height: 1.2;
+		letter-spacing: 0.03em;
+		color: #fad702;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
+	}
+
+	.score {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 10px;
+		margin: 10px 0 2px;
+		font-family: var(--rt-font-display);
+		color: #fad702;
+	}
+
+	.awarded {
+		font-size: 2.4rem;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* As the marker box sets its score's /100: small and lighter on the number's baseline. */
+	.available {
+		font-size: 1.1rem;
+		opacity: 0.75;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.unit {
+		font-family: var(--rt-font-web);
+		font-size: 13px;
+		color: #cfd6ee;
+	}
+
+	.records {
+		margin: 16px 0 4px;
+	}
+
+	.cells {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+
+	.cell {
+		width: 22px;
+		height: 22px;
+		box-sizing: border-box;
+		border: 1.5px solid color-mix(in srgb, #cfd6ee 55%, transparent);
+		border-radius: 2px;
+	}
+
+	.cell.on {
+		background: var(--color-gold-bar);
+		border-color: var(--color-gold-shard);
+	}
+
+	/* Published but never shown: struck through with stripes, so it never reads as a value. */
+	.cell.hid,
+	.bar.hid .fill {
+		background: repeating-linear-gradient(
+			135deg,
+			var(--color-gold-bar) 0 4px,
+			color-mix(in srgb, var(--color-gold-bar) 45%, transparent) 4px 7px
+		);
+		border-color: var(--color-gold-shard);
+	}
+
+	.bar {
+		height: 12px;
+		box-sizing: border-box;
+		border: 1.5px solid color-mix(in srgb, #cfd6ee 55%, transparent);
+		border-radius: 2px;
+		overflow: hidden;
+	}
+
+	.fill {
+		display: block;
+		height: 100%;
+		background: var(--color-gold-bar);
+	}
+
+	.caption {
+		margin: 6px 0 0;
+		font-size: 13px;
+		color: #cfd6ee;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.open-pts {
+		margin: 14px 0 0;
+		padding: 9px 12px;
+		border-left: 3px solid var(--color-gold-bar);
+		background: color-mix(in srgb, #000 28%, transparent);
+		font-size: 13px;
+		line-height: 1.4;
+		color: #cfd6ee;
+	}
+
+	.open-pts.full {
+		border-left-color: #cfd6ee;
+	}
+
+	.value {
+		display: flex;
+		gap: 0.6rem;
+		margin: 16px 0 0;
+		font-size: 0.88rem;
+		line-height: 1.45;
+	}
+
+	.value dt {
+		flex-shrink: 0;
+		min-width: 4.5rem;
+		color: #cfd6ee;
+	}
+
+	.value dd {
+		margin: 0;
+		min-width: 0;
+		color: #fff;
+		overflow-wrap: anywhere;
+	}
+
+	.value dd.number,
+	.value dd.money,
+	.value dd.date {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.name {
+		display: block;
+	}
+
+	.sci {
+		margin-left: 0.3em;
+		font-size: var(--rt-fs-meta);
+		color: #cfd6ee;
+	}
+
+	a {
+		color: #a7b4e8;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	a:hover,
+	a:focus-visible {
+		color: #fad702;
+	}
+
+	a:focus-visible {
+		outline: 2px solid #fad702;
+		outline-offset: 1px;
+	}
+
+	.note,
+	.idle {
+		margin: 14px 0 0;
+		font-size: 12px;
+		line-height: 1.45;
+		color: #cfd6ee;
+	}
+
+	.idle {
+		margin: 0;
+		font-size: 13px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.swap {
+			animation: none;
+		}
+	}
+
+	/* Stacked above the table, the panel takes rows from it: the title and
+	   score share a line and the cells shrink, so the table keeps its height. */
+	@media (max-width: 1023px) {
+		.body {
+			padding: 10px 14px 10px;
+		}
+
+		.eyebrow {
+			margin-bottom: 2px;
+		}
+
+		.head {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 0 12px;
+		}
+
+		.title {
+			font-size: 1.1rem;
+		}
+
+		.score {
+			flex: none;
+			margin: 0;
+		}
+
+		.awarded {
+			font-size: 1.6rem;
+		}
+
+		.records {
+			margin: 8px 0 0;
+		}
+
+		.cells {
+			gap: 3px;
+		}
+
+		.cell {
+			width: 10px;
+			height: 10px;
+			border-width: 1px;
+		}
+
+		.caption {
+			margin-top: 4px;
+			font-size: 12px;
+		}
+
+		.open-pts {
+			margin-top: 8px;
+			padding: 6px 10px;
+			font-size: 12px;
+		}
+
+		.value {
+			margin-top: 10px;
+		}
+	}
+</style>

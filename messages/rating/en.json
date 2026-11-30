@@ -361,5 +361,237 @@
 	"ww_rating_stakeholder_role_producer": "Producer",
 	"ww_rating_stakeholder_role_researcher": "Researcher",
 	"ww_rating_stakeholder_role_sponsor": "Sponsor",
-	"ww_rating_stakeholder_role_supplier": "Supplier"
+	"ww_rating_stakeholder_role_supplier": "Supplier",
+	"ww_rating_panel_label": "About this attribute",
+	"ww_rating_panel_idle": "Scroll through the table: this panel explains the row you are on.",
+	"ww_rating_panel_points": "points",
+	"ww_rating_panel_filled": "Filled in {filled} of {records}",
+	"ww_rating_panel_open": [
+		{
+			"declarations": [
+				"input points",
+				"input blank",
+				"input records",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} point still open: {blank} of {records} left it blank.",
+				"nPlural=*": "{points} points still open: {blank} of {records} left it blank."
+			}
+		}
+	],
+	"ww_rating_panel_unfilled": [
+		{
+			"declarations": [
+				"input points",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "Nobody here has published this yet. It is worth {points} point.",
+				"nPlural=*": "Nobody here has published this yet. It is worth {points} points."
+			}
+		}
+	],
+	"ww_rating_panel_full": "Full points: nothing left open.",
+	"ww_rating_panel_withheld": "ReTreever counts this and never shows it, so the panel says only how many published it.",
+	"ww_rating_panel_n_project": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} project",
+				"nPlural=*": "{count} projects"
+			}
+		}
+	],
+	"ww_rating_panel_n_crop": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} crop",
+				"nPlural=*": "{count} crops"
+			}
+		}
+	],
+	"ww_rating_panel_n_species": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} species",
+				"nPlural=*": "{count} species"
+			}
+		}
+	],
+	"ww_rating_panel_n_planting": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} planting",
+				"nPlural=*": "{count} plantings"
+			}
+		}
+	],
+	"ww_rating_panel_n_land": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} site",
+				"nPlural=*": "{count} sites"
+			}
+		}
+	],
+	"ww_rating_panel_n_polygon": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} map shape",
+				"nPlural=*": "{count} map shapes"
+			}
+		}
+	],
+	"ww_rating_panel_n_survey": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} survey plot",
+				"nPlural=*": "{count} survey plots"
+			}
+		}
+	],
+	"ww_rating_panel_n_misc": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} impact record",
+				"nPlural=*": "{count} impact records"
+			}
+		}
+	],
+	"ww_rating_panel_n_organization": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} organization",
+				"nPlural=*": "{count} organizations"
+			}
+		}
+	],
+	"ww_rating_panel_n_stakeholder": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} stakeholder",
+				"nPlural=*": "{count} stakeholders"
+			}
+		}
+	],
+	"ww_rating_panel_n_claim": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} claim",
+				"nPlural=*": "{count} claims"
+			}
+		}
+	],
+	"ww_rating_panel_n_source": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} source",
+				"nPlural=*": "{count} sources"
+			}
+		}
+	]
 }

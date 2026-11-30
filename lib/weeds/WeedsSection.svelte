@@ -7,6 +7,7 @@ import { loadClips, type ClipManifest } from "$gc/frameClips";
 import WeedsBarArt from "../assets/svg/rating/Rating_page_weeds_search_bar.svg?raw";
 import WeedsBarPhoneArt from "../assets/svg/rating/Rating_page_weeds_search_bar_phone.svg?raw";
 import WeedsTable from "./WeedsTable.svelte";
+import WeedsPanel from "./WeedsPanel.svelte";
 import WeedsProjects from "./WeedsProjects.svelte";
 import WeedsCount from "./WeedsCount.svelte";
 import WeedsTabs from "./WeedsTabs.svelte";
@@ -60,6 +61,8 @@ let progress = $state(0);
 let fresh = $state(true);
 // At or past the pin: the host may compact its head to give the table room.
 let pinned = $state(false);
+// The table's active row, an index into the attributes it is shown.
+let row = $state(-1);
 
 async function load(table: WeedsTableName) {
 	if (answers[table] || inFlight.has(table)) return;
@@ -312,7 +315,10 @@ function barKeydown(e: KeyboardEvent) {
 					</p>
 				</div>
 			{:else}
-				<WeedsTable {attributes} {line} sweep={active} />
+				<div class="split">
+					<WeedsTable {attributes} {line} sweep={active} bind:active={row} />
+					<WeedsPanel attribute={attributes[row]} table={active} />
+				</div>
 				<div class="foot">
 					<p class="count" aria-live="polite">
 						<WeedsCount count={filledCount} text={m.ww_rating_weeds_attributes_filled({ filled: filledCount, count: answer.attributes.length })} />
@@ -532,6 +538,43 @@ function barKeydown(e: KeyboardEvent) {
 		flex: 0 1 auto;
 		display: flex;
 		flex-direction: column;
+	}
+
+	/* The panel explains the table's active row: stacked above it on a narrow
+	   screen, so a change shows at once; beside it from 1024px, where the
+	   table scrolls inside the pin and the panel holds still. */
+	.split {
+		flex: 0 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	/* Capped so the table under it keeps rows to scroll; the panel scrolls inside past that. */
+	.split > :global(.weeds-panel) {
+		order: -1;
+		flex: none;
+		max-height: min(11rem, 26dvh);
+	}
+
+	@media (min-width: 1024px) {
+		.split {
+			flex-direction: row;
+			gap: 22px;
+		}
+
+		.split > :global(.weeds-frame) {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+
+		.split > :global(.weeds-panel) {
+			order: 0;
+			flex: 0 0 clamp(280px, 32%, 380px);
+			align-self: flex-start;
+			max-height: 100%;
+		}
 	}
 
 	.note {

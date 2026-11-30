@@ -361,5 +361,237 @@
 	"ww_rating_stakeholder_role_producer": "Productor",
 	"ww_rating_stakeholder_role_researcher": "Investigador",
 	"ww_rating_stakeholder_role_sponsor": "Patrocinador",
-	"ww_rating_stakeholder_role_supplier": "Proveedor"
+	"ww_rating_stakeholder_role_supplier": "Proveedor",
+	"ww_rating_panel_label": "Sobre este atributo",
+	"ww_rating_panel_idle": "Recorre la tabla: este panel explica la fila en la que estás.",
+	"ww_rating_panel_points": "puntos",
+	"ww_rating_panel_filled": "Completado en {filled} de {records}",
+	"ww_rating_panel_open": [
+		{
+			"declarations": [
+				"input points",
+				"input blank",
+				"input records",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} punto aún abierto: {blank} de {records} lo dejaron en blanco.",
+				"nPlural=*": "{points} puntos aún abiertos: {blank} de {records} lo dejaron en blanco."
+			}
+		}
+	],
+	"ww_rating_panel_unfilled": [
+		{
+			"declarations": [
+				"input points",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "Nadie aquí lo ha publicado todavía. Vale {points} punto.",
+				"nPlural=*": "Nadie aquí lo ha publicado todavía. Vale {points} puntos."
+			}
+		}
+	],
+	"ww_rating_panel_full": "Puntos completos: no queda nada abierto.",
+	"ww_rating_panel_withheld": "ReTreever cuenta este dato y nunca lo muestra, así que el panel solo dice cuántos lo publicaron.",
+	"ww_rating_panel_n_project": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} proyecto",
+				"nPlural=*": "{count} proyectos"
+			}
+		}
+	],
+	"ww_rating_panel_n_crop": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} cultivo",
+				"nPlural=*": "{count} cultivos"
+			}
+		}
+	],
+	"ww_rating_panel_n_species": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} especie",
+				"nPlural=*": "{count} especies"
+			}
+		}
+	],
+	"ww_rating_panel_n_planting": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} plantación",
+				"nPlural=*": "{count} plantaciones"
+			}
+		}
+	],
+	"ww_rating_panel_n_land": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} sitio",
+				"nPlural=*": "{count} sitios"
+			}
+		}
+	],
+	"ww_rating_panel_n_polygon": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} forma en el mapa",
+				"nPlural=*": "{count} formas en el mapa"
+			}
+		}
+	],
+	"ww_rating_panel_n_survey": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} parcela de muestreo",
+				"nPlural=*": "{count} parcelas de muestreo"
+			}
+		}
+	],
+	"ww_rating_panel_n_misc": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} registro de impacto",
+				"nPlural=*": "{count} registros de impacto"
+			}
+		}
+	],
+	"ww_rating_panel_n_organization": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} organización",
+				"nPlural=*": "{count} organizaciones"
+			}
+		}
+	],
+	"ww_rating_panel_n_stakeholder": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} actor",
+				"nPlural=*": "{count} actores"
+			}
+		}
+	],
+	"ww_rating_panel_n_claim": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} declaración",
+				"nPlural=*": "{count} declaraciones"
+			}
+		}
+	],
+	"ww_rating_panel_n_source": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} fuente",
+				"nPlural=*": "{count} fuentes"
+			}
+		}
+	]
 }
