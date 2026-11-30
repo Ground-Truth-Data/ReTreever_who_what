@@ -53,6 +53,13 @@ describe("the weeds panel explains one attribute", () => {
 		expect(out).not.toContain('class="value');
 	});
 
+	it("an unfilled row's plural follows the whole points it shows", () => {
+		const shown = (pointsAvailable: number) => part(html(attr({ pointsAwarded: 0, pointsAvailable, filled: 0, records: 4 })), "open-pts") ?? "";
+		expect(shown(0.6)).toMatch(/\b1 point\b(?!s)/);
+		expect(shown(2.4)).toMatch(/\b2 points\b/);
+		expect(shown(0.4)).toMatch(/\b0 points\b/);
+	});
+
 	it("a withheld attribute never draws its value, only how many records published it", () => {
 		const out = html(attr({ field: "OrganizationTable.contactEmail", withheld: true, filled: 2, records: 4, pointsAwarded: 20, pointsAvailable: 40, example: "secret@example.org" }));
 		expect(out).not.toContain("secret@example.org");

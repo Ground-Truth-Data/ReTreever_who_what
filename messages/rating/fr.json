@@ -363,7 +363,7 @@
 	"ww_rating_stakeholder_role_sponsor": "Commanditaire",
 	"ww_rating_stakeholder_role_supplier": "Fournisseur",
 	"ww_rating_panel_label": "À propos de cet attribut",
-	"ww_rating_panel_idle": "Parcourez le tableau : ce panneau explique la ligne où vous êtes.",
+	"ww_rating_panel_idle": "Faites défiler ou touchez une ligne pour voir ce qu’elle vaut.",
 	"ww_rating_panel_points": "points",
 	"ww_rating_panel_filled": "Renseigné dans {filled} sur {records}",
 	"ww_rating_panel_open": [
@@ -379,8 +379,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{points} point encore ouvert : {blank} sur {records} l’ont laissé vide.",
-				"nPlural=*": "{points} points encore ouverts : {blank} sur {records} l’ont laissé vide."
+				"nPlural=one": "{points} point non obtenu : {blank} sur {records} l’ont laissé vide.",
+				"nPlural=*": "{points} points non obtenus : {blank} sur {records} l’ont laissé vide."
 			}
 		}
 	],
@@ -395,13 +395,13 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "Personne ici ne l’a encore publié. Il vaut {points} point.",
-				"nPlural=*": "Personne ici ne l’a encore publié. Il vaut {points} points."
+				"nPlural=one": "Pas encore publié. Vaut {points} point.",
+				"nPlural=*": "Pas encore publié. Vaut {points} points."
 			}
 		}
 	],
-	"ww_rating_panel_full": "Tous les points : rien ne reste ouvert.",
-	"ww_rating_panel_withheld": "ReTreever compte cette donnée sans jamais l’afficher : le panneau dit seulement combien l’ont publiée.",
+	"ww_rating_panel_full": "Tous les points.",
+	"ww_rating_panel_withheld": "Gardé privé. Il compte dans le score, mais nous ne l’affichons jamais.",
 	"ww_rating_panel_n_project": [
 		{
 			"declarations": [
@@ -557,8 +557,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{count} acteur",
-				"nPlural=*": "{count} acteurs"
+				"nPlural=one": "{count} rôle",
+				"nPlural=*": "{count} rôles"
 			}
 		}
 	],

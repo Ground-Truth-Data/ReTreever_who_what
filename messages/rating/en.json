@@ -363,7 +363,7 @@
 	"ww_rating_stakeholder_role_sponsor": "Sponsor",
 	"ww_rating_stakeholder_role_supplier": "Supplier",
 	"ww_rating_panel_label": "About this attribute",
-	"ww_rating_panel_idle": "Scroll through the table: this panel explains the row you are on.",
+	"ww_rating_panel_idle": "Scroll or tap a row to see what it's worth.",
 	"ww_rating_panel_points": "points",
 	"ww_rating_panel_filled": "Filled in {filled} of {records}",
 	"ww_rating_panel_open": [
@@ -379,8 +379,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{points} point still open: {blank} of {records} left it blank.",
-				"nPlural=*": "{points} points still open: {blank} of {records} left it blank."
+				"nPlural=one": "{points} point not earned: {blank} of {records} left it blank.",
+				"nPlural=*": "{points} points not earned: {blank} of {records} left it blank."
 			}
 		}
 	],
@@ -395,13 +395,13 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "Nobody here has published this yet. It is worth {points} point.",
-				"nPlural=*": "Nobody here has published this yet. It is worth {points} points."
+				"nPlural=one": "Not published yet. Worth {points} point.",
+				"nPlural=*": "Not published yet. Worth {points} points."
 			}
 		}
 	],
-	"ww_rating_panel_full": "Full points: nothing left open.",
-	"ww_rating_panel_withheld": "ReTreever counts this and never shows it, so the panel says only how many published it.",
+	"ww_rating_panel_full": "Full points.",
+	"ww_rating_panel_withheld": "Kept private. It counts toward the score, but we never show it.",
 	"ww_rating_panel_n_project": [
 		{
 			"declarations": [
@@ -557,8 +557,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{count} stakeholder",
-				"nPlural=*": "{count} stakeholders"
+				"nPlural=one": "{count} role",
+				"nPlural=*": "{count} roles"
 			}
 		}
 	],

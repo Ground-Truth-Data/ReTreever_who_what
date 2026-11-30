@@ -363,7 +363,7 @@
 	"ww_rating_stakeholder_role_sponsor": "Patrocinador",
 	"ww_rating_stakeholder_role_supplier": "Fornecedor",
 	"ww_rating_panel_label": "Sobre este atributo",
-	"ww_rating_panel_idle": "Percorra a tabela: este painel explica a linha em que você está.",
+	"ww_rating_panel_idle": "Role ou toque em uma linha para ver quanto ela vale.",
 	"ww_rating_panel_points": "pontos",
 	"ww_rating_panel_filled": "Preenchido em {filled} de {records}",
 	"ww_rating_panel_open": [
@@ -379,8 +379,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{points} ponto ainda aberto: {blank} de {records} deixaram em branco.",
-				"nPlural=*": "{points} pontos ainda abertos: {blank} de {records} deixaram em branco."
+				"nPlural=one": "{points} ponto não conquistado: {blank} de {records} deixaram em branco.",
+				"nPlural=*": "{points} pontos não conquistados: {blank} de {records} deixaram em branco."
 			}
 		}
 	],
@@ -395,13 +395,13 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "Ninguém aqui publicou isto ainda. Vale {points} ponto.",
-				"nPlural=*": "Ninguém aqui publicou isto ainda. Vale {points} pontos."
+				"nPlural=one": "Ainda não publicado. Vale {points} ponto.",
+				"nPlural=*": "Ainda não publicado. Vale {points} pontos."
 			}
 		}
 	],
-	"ww_rating_panel_full": "Pontuação completa: nada ficou aberto.",
-	"ww_rating_panel_withheld": "O ReTreever conta este dado e nunca o mostra, então o painel diz apenas quantos o publicaram.",
+	"ww_rating_panel_full": "Pontuação completa.",
+	"ww_rating_panel_withheld": "Mantido em sigilo. Conta para a pontuação, mas nunca o mostramos.",
 	"ww_rating_panel_n_project": [
 		{
 			"declarations": [
@@ -557,8 +557,8 @@
 				"nPlural"
 			],
 			"match": {
-				"nPlural=one": "{count} ator",
-				"nPlural=*": "{count} atores"
+				"nPlural=one": "{count} papel",
+				"nPlural=*": "{count} papéis"
 			}
 		}
 	],

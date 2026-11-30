@@ -57,6 +57,8 @@ const scored = $derived(attribute && attribute.pointsAwarded !== null && attribu
 const open = $derived(
 	attribute && scored ? Math.round(attribute.pointsAvailable as number) - Math.round(attribute.pointsAwarded as number) : 0,
 );
+// What the row is worth as the panel shows it, whole: the plural follows the figure the reader sees.
+const worth = $derived(attribute && scored ? Math.round(attribute.pointsAvailable as number) : 0);
 const lit = $derived(attribute ? Math.min(attribute.filled, attribute.records) : 0);
 const href = $derived(attribute?.kind === "link" ? safeHref(attribute.example) : null);
 
@@ -128,7 +130,7 @@ const showsValue = $derived(
 
 					{#if scored}
 						{#if attribute.filled === 0}
-							<p class="open-pts">{m.ww_rating_panel_unfilled({ points: fullCount(attribute.pointsAvailable as number), n: Math.round(attribute.pointsAvailable as number) })}</p>
+							<p class="open-pts">{m.ww_rating_panel_unfilled({ points: fullCount(worth), n: worth })}</p>
 						{:else if open <= 0}
 							<p class="open-pts full">{m.ww_rating_panel_full()}</p>
 						{:else}
