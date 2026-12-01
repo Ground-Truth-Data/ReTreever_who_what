@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
-// Vitest resolves `svelte` to its server build, where mount() throws; this file needs the browser's.
-vi.mock("svelte", () => import(join(dirname(createRequire(import.meta.url).resolve("svelte/package.json")), "src/index-client.js")));
-const { flushSync, mount, unmount } = await import("svelte");
-const { default: WeedsPanel } = await import("./WeedsPanel.svelte");
+import { flushSync, mount, unmount } from "svelte";
+import { afterEach, describe, expect, it } from "vitest";
+import WeedsPanel from "./WeedsPanel.svelte";
 import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
 
 const orgs: WeedsAttribute = {

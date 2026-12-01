@@ -422,7 +422,7 @@ const showsValue = $derived(
 		display: flex;
 		flex-direction: column;
 		font-family: var(--rt-font-web);
-		color: #fff;
+		color: var(--rtvr-on-dark);
 	}
 
 	.weeds-panel::before,
@@ -595,7 +595,7 @@ const showsValue = $derived(
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		color: #fff;
+		color: var(--rtvr-on-dark);
 	}
 
 	.value {
@@ -615,7 +615,7 @@ const showsValue = $derived(
 	.value dd {
 		margin: 0;
 		min-width: 0;
-		color: #fff;
+		color: var(--rtvr-on-dark);
 		overflow-wrap: anywhere;
 	}
 
@@ -665,7 +665,7 @@ const showsValue = $derived(
 	.named dd {
 		margin: 0;
 		min-width: 0;
-		color: #fff;
+		color: var(--rtvr-on-dark);
 		overflow-wrap: anywhere;
 	}
 
