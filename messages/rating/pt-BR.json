@@ -374,6 +374,22 @@
 		{
 			"declarations": [
 				"input points",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} ponto não conquistado.",
+				"nPlural=*": "{points} pontos não conquistados."
+			}
+		}
+	],
+	"ww_rating_panel_open_blank": [
+		{
+			"declarations": [
+				"input points",
 				"input blank",
 				"input records",
 				"input n",
@@ -385,6 +401,24 @@
 			"match": {
 				"nPlural=one": "{points} ponto não conquistado: {blank} de {records} deixaram em branco.",
 				"nPlural=*": "{points} pontos não conquistados: {blank} de {records} deixaram em branco."
+			}
+		}
+	],
+	"ww_rating_panel_open_projects": [
+		{
+			"declarations": [
+				"input points",
+				"input without",
+				"input projects",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} ponto não conquistado: falta em {without} de {projects}.",
+				"nPlural=*": "{points} pontos não conquistados: falta em {without} de {projects}."
 			}
 		}
 	],

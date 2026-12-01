@@ -75,6 +75,14 @@ export type WeedsAttribute = {
 	filled: number;
 	records: number;
 	sources: string[];
+	/**
+	 * Only on a table whose records hang off a project, where a project with no record of it still loses the points:
+	 * how many of the scope's projects have a record that fills this, and how many projects the scope has.
+	 */
+	projectsFilled?: number;
+	projects?: number;
+	/** The method scores this table once per project and a further record can only add, so a blank record costs nothing. */
+	scoredOnce?: true;
 	example: WeedsRow[string];
 	unit?: string | null;
 	withheld?: true;

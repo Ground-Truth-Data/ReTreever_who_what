@@ -94,6 +94,20 @@ const worth = $derived(attribute && scored ? Math.round(attribute.pointsAvailabl
 const MARK = "\u0000";
 const around = (text: string): [string, string] => [text.slice(0, text.indexOf(MARK)), text.slice(text.indexOf(MARK) + MARK.length)];
 const lit = $derived(attribute ? Math.min(attribute.filled, attribute.records) : 0);
+
+/** The scope's projects with no record that fills the attribute; 0 where the answer does not count projects. */
+const withoutOf = (a: WeedsAttribute) => (a.projects !== undefined && a.projectsFilled !== undefined ? Math.max(0, a.projects - a.projectsFilled) : 0);
+
+/**
+ * Why open points were not earned, when the counts say. A project that publishes none loses at least what one blank
+ * record does, so of the two the larger count explains more; a blank record costs nothing where a table is scored once.
+ */
+function reasonOf(a: WeedsAttribute): "blank" | "projects" | "none" {
+	const blank = a.records - Math.min(a.filled, a.records);
+	const without = withoutOf(a);
+	if (without > 0 && (a.scoredOnce || without >= blank)) return "projects";
+	return blank > 0 && !a.scoredOnce ? "blank" : "none";
+}
 const href = $derived(attribute?.kind === "link" ? safeHref(attribute.example) : null);
 
 // Which Stakeholders rows list who does what, and how. Contact rows are withheld and list nothing.
@@ -194,8 +208,15 @@ const showsValue = $derived(
 	{:else if openPts <= 0}
 		<svelte:element this={tag} class="{cls} full">{m.ww_rating_panel_full()}</svelte:element>
 	{:else}
-		{@const [before, after] = around(m.ww_rating_panel_open({ points: MARK, n: openPts, blank: fullCount(a.records - lit), records: recordsOf(a) }))}
-		<svelte:element this={tag} class={cls}>{before}<b>{fullCount(openPts)}</b>{after}</svelte:element>
+		{@const why = reasonOf(a)}
+		{@const [before, after] = around(
+			why === "blank"
+				? m.ww_rating_panel_open_blank({ points: MARK, n: openPts, blank: fullCount(a.records - lit), records: recordsOf(a) })
+				: why === "projects"
+					? m.ww_rating_panel_open_projects({ points: MARK, n: openPts, without: fullCount(withoutOf(a)), projects: m.ww_rating_panel_n_project({ count: fullCount(a.projects as number), n: a.projects as number }) })
+					: m.ww_rating_panel_open({ points: MARK, n: openPts }),
+		)}
+		<svelte:element this={tag} class={cls} data-why={why}>{before}<b>{fullCount(openPts)}</b>{after}</svelte:element>
 	{/if}
 {/snippet}
 

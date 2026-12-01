@@ -374,6 +374,22 @@
 		{
 			"declarations": [
 				"input points",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} point not earned.",
+				"nPlural=*": "{points} points not earned."
+			}
+		}
+	],
+	"ww_rating_panel_open_blank": [
+		{
+			"declarations": [
+				"input points",
 				"input blank",
 				"input records",
 				"input n",
@@ -385,6 +401,24 @@
 			"match": {
 				"nPlural=one": "{points} point not earned: {blank} of {records} left it blank.",
 				"nPlural=*": "{points} points not earned: {blank} of {records} left it blank."
+			}
+		}
+	],
+	"ww_rating_panel_open_projects": [
+		{
+			"declarations": [
+				"input points",
+				"input without",
+				"input projects",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{points} point not earned: missing from {without} of {projects}.",
+				"nPlural=*": "{points} points not earned: missing from {without} of {projects}."
 			}
 		}
 	],

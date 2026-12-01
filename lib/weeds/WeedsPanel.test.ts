@@ -39,8 +39,58 @@ describe("the weeds panel explains one attribute", () => {
 		const open = part(out, "open-pts");
 		expect(open).toMatch(/\b108\b[\s\S]*\b1\b[\s\S]*\b4\b/);
 		// The figure is set apart from its words.
-		expect(out).toMatch(/class="open-pts[^"]*">[^<]*<b[^>]*>108<\/b>/);
+		expect(out).toMatch(/class="open-pts[^"]*"[^>]*>[^<]*<b[^>]*>108<\/b>/);
 		expect(out).toContain("Riverbend");
+	});
+
+	// Which reason the open-points line gives, in the panel and in the phone strip alike.
+	const why = (out: string) => [...out.matchAll(/class="(?:open-pts|gist-open)\b[^"]*"[^>]*data-why="([a-z]+)"/g)].map((x) => x[1]);
+	// Every number the line prints after its points figure.
+	const reasonNumbers = (out: string) => (part(out, "open-pts") ?? "").replace(/^[^:.]*/, "").match(/\d[\d,]*/g) ?? [];
+
+	it("points open and some records blank: the line counts the blank records", () => {
+		const out = html(attr({ pointsAwarded: 30, pointsAvailable: 40, filled: 3, records: 4, example: "x" }));
+		expect(why(out)).toEqual(["blank", "blank"]);
+		expect(reasonNumbers(out)).toEqual(["1", "4"]);
+	});
+
+	it("points open, no record blank and some projects publish none: the line counts those projects", () => {
+		const out = html(attr({ field: "PolygonTable.geometry", pointsAwarded: 4600, pointsAvailable: 4800, filled: 23, records: 23, projectsFilled: 21, projects: 24, example: "x" }));
+		expect(why(out)).toEqual(["projects", "projects"]);
+		expect(reasonNumbers(out)).toEqual(["3", "24"]);
+	});
+
+	it("points open with nothing blank and no project without it: the points, and no reason", () => {
+		for (const more of [{}, { projectsFilled: 24, projects: 24 }, { projectsFilled: 30, projects: 24 }] as Partial<WeedsAttribute>[]) {
+			const out = html(attr({ pointsAwarded: 224, pointsAvailable: 240, filled: 24, records: 24, example: "x", ...more }));
+			expect(why(out)).toEqual(["none", "none"]);
+			expect(part(out, "open-pts")).toMatch(/\b16\b/);
+			expect(reasonNumbers(out)).toEqual([]);
+		}
+	});
+
+	it("blank records and projects without it: the larger count is the reason", () => {
+		const both = { pointsAwarded: 100, pointsAvailable: 400, filled: 20, example: "x" };
+		expect(why(html(attr({ ...both, records: 22, projectsFilled: 4, projects: 10 })))).toEqual(["projects", "projects"]);
+		expect(why(html(attr({ ...both, records: 60, projectsFilled: 9, projects: 10 })))).toEqual(["blank", "blank"]);
+	});
+
+	it("a table scored once per project never blames a blank record", () => {
+		const once = { field: "SourceTable.sourceCredit", scoredOnce: true as const, pointsAwarded: 100, pointsAvailable: 400, filled: 20, records: 60, example: "x" };
+		expect(why(html(attr({ ...once, projectsFilled: 9, projects: 10 })))).toEqual(["projects", "projects"]);
+		expect(why(html(attr({ ...once, projectsFilled: 10, projects: 10 })))).toEqual(["none", "none"]);
+	});
+
+	it("no reason ever counts zero", () => {
+		const shapes: Partial<WeedsAttribute>[] = [
+			{ filled: 4, records: 4 },
+			{ filled: 4, records: 4, projectsFilled: 2, projects: 2 },
+			{ filled: 4, records: 4, projectsFilled: 1, projects: 3 },
+			{ filled: 2, records: 4, projectsFilled: 3, projects: 3 },
+			{ filled: 2, records: 4, projectsFilled: 3, projects: 3, scoredOnce: true },
+			{ filled: 9, records: 4 },
+		];
+		for (const shape of shapes) expect(reasonNumbers(html(attr({ pointsAwarded: 10, pointsAvailable: 40, example: "x", ...shape }))), JSON.stringify(shape)).not.toContain("0");
 	});
 
 	it("an attribute every record fills has nothing open", () => {
