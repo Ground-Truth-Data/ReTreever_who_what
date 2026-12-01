@@ -8,6 +8,7 @@ import { localizeHref } from "$parent/src/lib/paraglide/runtime";
 import { attributeText, EMPTY, formatCell, formatWeedsDate, fullCount, linkLabel } from "./weedsFormat";
 import { safeHref } from "./safeHref";
 import { TABLE_LABELS } from "./tallyMath";
+import { mark } from "./WeedsSources.svelte";
 import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
 
 type Named = NonNullable<WeedsAttributes["named"]>;
@@ -17,6 +18,7 @@ type Lands = NonNullable<WeedsAttributes["lands"]>;
 let {
 	attribute,
 	table,
+	platforms = undefined,
 	named = undefined,
 	whoOrg = undefined,
 	lands = undefined,
@@ -26,6 +28,8 @@ let {
 	/** The table's active row; absent before the reader reaches the table. */
 	attribute: WeedsAttribute | undefined;
 	table: WeedsTable;
+	/** The answer's platforms, for the mark beside each one that fills the attribute. */
+	platforms?: WeedsAttributes["platforms"];
 	/** The Stakeholders answer's who-does-what; absent on every other tab. */
 	named?: WeedsAttributes["named"];
 	/** The host's org rating page; absent, org names are plain text. */
@@ -252,6 +256,15 @@ const showsValue = $derived(
 
 					{#if scored}
 						{@render openLine(attribute, "p", "open-pts")}
+					{/if}
+
+					{#if attribute.sources.length > 0}
+						<p class="filled-by">
+							{m.ww_rating_panel_filled_by()}
+							{#each attribute.sources as name (name)}
+								<span class="source">{@render mark(platforms?.find((p) => p.name === name)?.mark)}{name}</span>
+							{/each}
+						</p>
 					{/if}
 
 					{#if ON_MAP.has(attribute.field) && attribute.filled > 0}
@@ -544,6 +557,24 @@ const showsValue = $derived(
 		color: #fad702;
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.filled-by {
+		--mark-h: 10px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 10px;
+		margin: 10px 0 0;
+		font-size: 13px;
+		color: #cfd6ee;
+	}
+
+	.source {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		color: #fff;
 	}
 
 	.value {

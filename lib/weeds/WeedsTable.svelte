@@ -16,6 +16,7 @@ let {
 	attributes,
 	line = null,
 	sweep = undefined,
+	only = null,
 	active = $bindable(-1),
 }: {
 	attributes: WeedsAttribute[];
@@ -23,6 +24,8 @@ let {
 	line?: number | null;
 	/** A new value is a new table: it opens at its top and its rows count again. */
 	sweep?: unknown;
+	/** A platform's name: the rows it does not fill are dimmed, and can still be picked. */
+	only?: string | null;
 	/** The row under the line, as an index into `attributes`; -1 before the reader reaches the table. */
 	active?: number;
 } = $props();
@@ -156,6 +159,7 @@ const pointsLabel = (a: WeedsAttribute) =>
 						<tr
 							class:active={i === active}
 							class:unfilled={a.filled === 0}
+							class:dim={only !== null && !(a.filled > 0 && a.sources.includes(only))}
 							data-field={a.field}
 							tabindex={i === (active < 0 ? 0 : active) ? 0 : -1}
 							onclick={(e) => onRowClick(e, i)}
@@ -345,6 +349,11 @@ const pointsLabel = (a: WeedsAttribute) =>
 
 	tbody tr {
 		cursor: pointer;
+		transition: opacity 180ms;
+	}
+
+	tbody tr.dim {
+		opacity: 0.28;
 	}
 
 	tbody tr:focus-visible {
@@ -399,7 +408,8 @@ const pointsLabel = (a: WeedsAttribute) =>
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.row-band {
+		.row-band,
+		tbody tr {
 			transition: none;
 		}
 	}

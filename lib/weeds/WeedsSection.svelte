@@ -8,6 +8,7 @@ import WeedsBarArt from "../assets/svg/rating/Rating_page_weeds_search_bar.svg?r
 import WeedsBarPhoneArt from "../assets/svg/rating/Rating_page_weeds_search_bar_phone.svg?raw";
 import WeedsTable from "./WeedsTable.svelte";
 import WeedsPanel from "./WeedsPanel.svelte";
+import WeedsSources from "./WeedsSources.svelte";
 import WeedsProjects from "./WeedsProjects.svelte";
 import WeedsCount from "./WeedsCount.svelte";
 import WeedsTabs from "./WeedsTabs.svelte";
@@ -15,7 +16,6 @@ import { filterAttributes, filterRows } from "./weedsFormat";
 import { attributeLabel } from "./columnLabels";
 import { TABLE_LABELS } from "./tallyMath";
 import { m } from "$parent/src/lib/paraglide/messages";
-import { getLocale } from "$parent/src/lib/paraglide/runtime";
 import { lineFor, progressFor, scrollTopFor, tabIndexFor } from "./weedsScroll";
 import { WEEDS_TABLES, type WeedsAttributes, type WeedsRow, type WeedsTable as WeedsTableName } from "../whoWhatTypes";
 
@@ -71,6 +71,8 @@ let pinned = $state(false);
 let row = $state(-1);
 // Under 1024px the panel, opened from its gist, stands where the table was.
 let reading = $state(false);
+// The platform whose chip is pressed: the table dims the rows it does not fill.
+let source = $state<string | null>(null);
 
 async function load(table: WeedsTableName) {
 	if (answers[table] || inFlight.has(table)) return;
@@ -239,11 +241,6 @@ const attributes = $derived(answer ? filterAttributes(answer.attributes, attribu
 const filledCount = $derived(answer ? answer.attributes.filter((a) => a.filled > 0).length : 0);
 // The scroll line walks the lit table's rows while the stage is pinned.
 const line = $derived(pinned ? lineFor(progress, WEEDS_TABLES.indexOf(active), WEEDS_TABLES.length) : null);
-const from = $derived(
-	answer?.platforms.length
-		? m.ww_rating_weeds_from({ platforms: new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(answer.platforms.map((p) => p.name)) })
-		: null,
-);
 const fetchClip = $derived(manifest && clipRoot ? manifest.clips[FETCH_CLIP] : undefined);
 const open = $derived(
 	tab === "orgs" && active === "projects" && onopenproject
@@ -301,9 +298,7 @@ function barKeydown(e: KeyboardEvent) {
 
 	<div id={PANEL_ID} class="panel" role="tabpanel" aria-labelledby="weeds-tab-{active}" aria-busy={!!loading[active]}>
 		{#if answer}
-			{#if from}
-				<p class="from">{from}</p>
-			{/if}
+			<WeedsSources platforms={answer.platforms} attributes={answer.attributes} table={active} still={!!list} bind:pressed={source} />
 			{#if list && list.rows.length === 0}
 				<div class="state">
 					<WeedsCount count={0} text={m.ww_rating_weeds_rows({ count: 0 })} />
@@ -324,8 +319,8 @@ function barKeydown(e: KeyboardEvent) {
 				</div>
 			{:else}
 				<div class="split" class:reading>
-					<WeedsTable {attributes} {line} sweep={active} bind:active={row} />
-					<WeedsPanel attribute={attributes[row]} table={active} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} bind:open={reading} />
+					<WeedsTable {attributes} {line} sweep={active} only={source} bind:active={row} />
+					<WeedsPanel attribute={attributes[row]} table={active} platforms={answer.platforms} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} bind:open={reading} />
 				</div>
 				<div class="foot">
 					<p class="count" aria-live="polite">
@@ -573,10 +568,6 @@ function barKeydown(e: KeyboardEvent) {
 			padding-bottom: 12px;
 		}
 
-		.panel > .from {
-			margin-bottom: 6px;
-		}
-
 		.panel > .foot {
 			margin-top: 6px;
 			padding-top: 6px;
@@ -677,14 +668,6 @@ function barKeydown(e: KeyboardEvent) {
 	.retry:focus-visible {
 		outline: 2px solid var(--color-gold-bar);
 		outline-offset: 2px;
-	}
-
-	.from {
-		flex: none;
-		margin: 0 0 8px;
-		color: var(--color-gold-bar);
-		font-size: 13px;
-		letter-spacing: 0.02em;
 	}
 
 	.digging {

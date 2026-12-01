@@ -56,7 +56,8 @@
 	"ww_rating_weeds_retry": "Tentar novamente",
 	"ww_rating_weeds_digging": "Cavando…",
 	"ww_rating_weeds_rows_capped": "{count} linhas exibidas · há mais",
-	"ww_rating_weeds_from": "Dados de {platforms}",
+	"ww_rating_weeds_sources": "Dados de",
+	"ww_rating_weeds_source_fills": "{filled} de {count}",
 	"ww_rating_weeds_points_of": "{scored} de {available}",
 	"ww_rating_weeds_col_attribute": "Atributo",
 	"ww_rating_weeds_col_value": "Valor",
@@ -368,6 +369,7 @@
 	"ww_rating_panel_back": "Voltar à tabela",
 	"ww_rating_panel_points": "pontos",
 	"ww_rating_panel_filled": "Preenchido em {filled} de {records}",
+	"ww_rating_panel_filled_by": "Preenchido por",
 	"ww_rating_panel_open": [
 		{
 			"declarations": [

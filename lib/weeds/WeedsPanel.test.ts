@@ -320,3 +320,32 @@ describe("the location rows say where they are", () => {
 		expect(part(html(attr({ field: "OrganizationTable.contactEmail", withheld: true, ...filled })), "note")).toMatch(/private/i);
 	});
 });
+
+describe("the panel names the platforms that fill the attribute", () => {
+	const platforms = [
+		{ name: "Arbor Atlas", mark: 0 },
+		{ name: "Rootbook", mark: 3 },
+	];
+	const out = (sources: string[]) =>
+		render(WeedsPanel, { props: { attribute: attr({ filled: 2, example: "Riverbend", sources }), table: "stakeholders", platforms } }).body.replace(
+			/<!--[\s\S]*?-->/g,
+			"",
+		);
+	const named = (html: string) => [...html.matchAll(/<span class="source\b[^"]*"[^>]*>([\s\S]*?)<\/span>/g)].map((s) => s[1].replace(/<svg[\s\S]*?<\/svg>/g, "").trim());
+
+	it("each by name, with its mark", () => {
+		const html = out(["Arbor Atlas", "Rootbook"]);
+		expect(named(html)).toEqual(["Arbor Atlas", "Rootbook"]);
+		expect(html.match(/<span class="source\b[^"]*"[^>]*><svg/g)).toHaveLength(2);
+	});
+
+	it("only the ones that fill it", () => {
+		expect(named(out(["Rootbook"]))).toEqual(["Rootbook"]);
+	});
+
+	it("an attribute with no source names none", () => {
+		const html = out([]);
+		expect(html).not.toMatch(/class="filled-by/);
+		expect(named(html)).toEqual([]);
+	});
+});
