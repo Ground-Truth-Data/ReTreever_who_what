@@ -16,6 +16,7 @@ const orgs: WeedsAttribute = {
 	pointsAvailable: 40,
 	filled: 2,
 	records: 3,
+	sources: [],
 	example: "Riverbend",
 	withheld: false,
 };

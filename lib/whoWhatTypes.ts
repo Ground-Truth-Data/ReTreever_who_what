@@ -63,7 +63,8 @@ export type WeedsProjectList = {
  * it. The points are this attribute's share of the table's published line, so a table's attributes add up to its
  * tally line; null when the published run kept no per-field rows. `filled` of `records` fill it; `example` is the
  * first value one does, drawn by `kind` (a `money` or `number` example reads `unit` beside it), null when none does or
- * when it is `withheld`: filled, but never sent (a site's coordinates, a contact).
+ * when it is `withheld`: filled, but never sent (a site's coordinates, a contact). `sources` name the platforms of the
+ * records that fill it, in name order, withheld or not; empty when none fills it or its table carries no platform.
  */
 export type WeedsAttribute = {
 	field: string;
@@ -73,19 +74,21 @@ export type WeedsAttribute = {
 	pointsAvailable: number | null;
 	filled: number;
 	records: number;
+	sources: string[];
 	example: WeedsRow[string];
 	unit?: string | null;
 	withheld?: true;
 };
 
 /**
- * One table's answer as attributes. `platforms` name the records' sources once. `projects` is an org's Projects tab
+ * One table's answer as attributes. `platforms` name the records' sources once, in name order; `mark` is a platform's
+ * place, from 0, among every public platform, the same on every tab and page. `projects` is an org's Projects tab
  * only: the one table that lists records, its linked projects best first, capped.
  */
 export type WeedsAttributes = {
 	table: WeedsTable;
 	attributes: WeedsAttribute[];
-	platforms: string[];
+	platforms: { name: string; mark: number }[];
 	projects?: WeedsProjectList;
 	/**
 	 * The Stakeholders tab only: who does what, capped. `orgs` are the tab's organizations, most complete first, each

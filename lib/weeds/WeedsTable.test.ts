@@ -11,6 +11,7 @@ const attr = (field: string, more: Partial<WeedsAttribute>): WeedsAttribute => (
 	pointsAvailable: 367,
 	filled: 0,
 	records: 367,
+	sources: [],
 	example: null,
 	...more,
 });

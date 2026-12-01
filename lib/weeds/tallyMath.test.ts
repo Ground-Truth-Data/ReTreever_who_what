@@ -188,7 +188,7 @@ describe("attributeCounts", () => {
 	const answer = (table: (typeof WEEDS_TABLES)[number], filled: number[]) => ({
 		table,
 		platforms: [],
-		attributes: filled.map((f, i) => ({ field: `T.f${i}`, label: "x", kind: "text" as const, pointsAwarded: null, pointsAvailable: null, filled: f, records: 3, example: null })),
+		attributes: filled.map((f, i) => ({ field: `T.f${i}`, label: "x", kind: "text" as const, pointsAwarded: null, pointsAvailable: null, filled: f, records: 3, sources: [], example: null })),
 	});
 
 	it("sums every table's offered attributes and those any record fills", () => {

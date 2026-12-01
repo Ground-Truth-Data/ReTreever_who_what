@@ -241,7 +241,7 @@ const filledCount = $derived(answer ? answer.attributes.filter((a) => a.filled >
 const line = $derived(pinned ? lineFor(progress, WEEDS_TABLES.indexOf(active), WEEDS_TABLES.length) : null);
 const from = $derived(
 	answer?.platforms.length
-		? m.ww_rating_weeds_from({ platforms: new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(answer.platforms) })
+		? m.ww_rating_weeds_from({ platforms: new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(answer.platforms.map((p) => p.name)) })
 		: null,
 );
 const fetchClip = $derived(manifest && clipRoot ? manifest.clips[FETCH_CLIP] : undefined);

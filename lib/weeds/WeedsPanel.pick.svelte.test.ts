@@ -16,6 +16,7 @@ const attribute: WeedsAttribute = {
 	pointsAvailable: 6,
 	filled: 3,
 	records: 3,
+	sources: [],
 	example: null,
 	withheld: true,
 };

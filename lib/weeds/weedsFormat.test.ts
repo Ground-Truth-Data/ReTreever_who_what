@@ -130,6 +130,7 @@ describe("an attribute's value", () => {
 		pointsAvailable: 0,
 		filled: 0,
 		records: 0,
+		sources: [],
 		example: null,
 		...more,
 	});
