@@ -364,6 +364,8 @@
 	"ww_rating_stakeholder_role_supplier": "Supplier",
 	"ww_rating_panel_label": "About this attribute",
 	"ww_rating_panel_idle": "Scroll or tap a row to see what it's worth.",
+	"ww_rating_panel_tell_more": "More about this",
+	"ww_rating_panel_back": "Back to the table",
 	"ww_rating_panel_points": "points",
 	"ww_rating_panel_filled": "Filled in {filled} of {records}",
 	"ww_rating_panel_open": [

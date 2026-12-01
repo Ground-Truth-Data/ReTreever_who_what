@@ -1,6 +1,7 @@
 <script lang="ts">
 // Beside the weeds table, in Where's marker-box dress: what the active row's
 // attribute is worth, how many records publish it, and the points still open.
+import { untrack } from "svelte";
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
 import { localizeHref } from "$parent/src/lib/paraglide/runtime";
@@ -20,6 +21,7 @@ let {
 	whoOrg = undefined,
 	lands = undefined,
 	whereLand = undefined,
+	open = $bindable(false),
 }: {
 	/** The table's active row; absent before the reader reaches the table. */
 	attribute: WeedsAttribute | undefined;
@@ -32,10 +34,28 @@ let {
 	lands?: WeedsAttributes["lands"];
 	/** The host's land page on Where; absent, lands are not linked. */
 	whereLand?: (segment: string) => string;
+	/** Under 1024px: the whole panel is shown, in place of the table; otherwise only its gist strip. */
+	open?: boolean;
 } = $props();
+
+const bodyId = $props.id();
+let gistEl = $state<HTMLButtonElement>();
+
+// A new tab is a new table: the reader lands back on its rows.
+$effect(() => {
+	void table;
+	untrack(() => (open = false));
+});
+
+function shut() {
+	open = false;
+	gistEl?.focus();
+}
 
 // Past this many records one cell each stops reading as a count; a single bar says the same.
 const CELLS_MAX = 24;
+// The gist's cells share a line with its "more" label, so they give way to the bar sooner.
+const TICKS_MAX = 12;
 
 // Keyed by the record table a field belongs to, the part of `field` before the dot.
 const NOUNS: Record<string, (inputs: { count: string; n: number }) => string> = {
@@ -61,7 +81,7 @@ function recordsOf(a: WeedsAttribute): string {
 
 const scored = $derived(attribute && attribute.pointsAwarded !== null && attribute.pointsAvailable !== null);
 // Open points are what the reader can check against the two figures shown, so both are rounded first.
-const open = $derived(
+const openPts = $derived(
 	attribute && scored ? Math.round(attribute.pointsAvailable as number) - Math.round(attribute.pointsAwarded as number) : 0,
 );
 // What the row is worth as the panel shows it, whole: the plural follows the figure the reader sees.
@@ -148,9 +168,67 @@ const showsValue = $derived(
 	{#if count > 0}<p class="more">{m.ww_rating_panel_more({ count: fullCount(count) })}</p>{/if}
 {/snippet}
 
-<aside class="weeds-panel" aria-label={m.ww_rating_panel_label()} data-field={attribute?.field}>
-	<div class="body">
+<!-- One cell per record while they still read as a count; past that, one bar. -->
+{#snippet filledCells(a: WeedsAttribute, cell: "cell" | "tick" | "bar")}
+	{#if cell !== "bar" && a.records <= CELLS_MAX}
+		<span class="{cell}s" aria-hidden="true">
+			{#each { length: a.records } as _, k (k)}
+				<span class={cell} class:on={k < lit && !a.withheld} class:hid={k < lit && a.withheld}></span>
+			{/each}
+		</span>
+	{:else}
+		<span class="bar" class:hid={a.withheld} aria-hidden="true">
+			<span class="fill" style:width="{a.records ? (lit / a.records) * 100 : 0}%"></span>
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet openLine(a: WeedsAttribute, tag: "p" | "span", cls: string)}
+	{#if a.filled === 0}
+		{@const [before, after] = around(m.ww_rating_panel_unfilled({ points: MARK, n: worth }))}
+		<svelte:element this={tag} class={cls}>{before}<b>{fullCount(worth)}</b>{after}</svelte:element>
+	{:else if openPts <= 0}
+		<svelte:element this={tag} class="{cls} full">{m.ww_rating_panel_full()}</svelte:element>
+	{:else}
+		{@const [before, after] = around(m.ww_rating_panel_open({ points: MARK, n: openPts, blank: fullCount(a.records - lit), records: recordsOf(a) }))}
+		<svelte:element this={tag} class={cls}>{before}<b>{fullCount(openPts)}</b>{after}</svelte:element>
+	{/if}
+{/snippet}
+
+<aside class="weeds-panel" class:gisted={!!attribute} class:open aria-label={m.ww_rating_panel_label()} data-field={attribute?.field}>
+	{#if attribute}
+		<!-- Under 1024px only: the strip the reader taps for the rest. -->
+		<button type="button" class="gist" aria-expanded={open} aria-controls={bodyId} bind:this={gistEl} onclick={() => (open = !open)}>
+			{#key attribute.field}
+				<span class="gist-in swap">
+					<span class="gist-head">
+						<span class="gist-title">{attributeLabel(attribute)}</span>
+						<span class="gist-score">
+							{#if scored}
+								<b>{fullCount(attribute.pointsAwarded as number)}</b> / {fullCount(attribute.pointsAvailable as number)}
+							{:else}
+								<b>{EMPTY}</b>
+							{/if}
+						</span>
+					</span>
+					<span class="gist-mid">
+						{@render filledCells(attribute, attribute.records <= TICKS_MAX ? "tick" : "bar")}
+						<span class="gist-more">
+							<span class="gist-more-words">{m.ww_rating_panel_tell_more()}</span>
+							<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" /></svg>
+						</span>
+					</span>
+					{#if scored}{@render openLine(attribute, "span", "gist-open")}{/if}
+				</span>
+			{/key}
+		</button>
+	{/if}
+	<div class="body" id={bodyId}>
 		{#if attribute}
+			<button type="button" class="shut" onclick={shut}>
+				<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1 1.5 6 6.5 11" /></svg>
+				{m.ww_rating_panel_back()}
+			</button>
 			{#key attribute.field}
 				<div class="swap">
 					<p class="eyebrow">{TABLE_LABELS[table]} · {recordsOf(attribute)}</p>
@@ -168,32 +246,12 @@ const showsValue = $derived(
 					</div>
 
 					<div class="records">
-						{#if attribute.records <= CELLS_MAX}
-							<div class="cells" aria-hidden="true">
-								{#each { length: attribute.records } as _, k (k)}
-									<span class="cell" class:on={k < lit && !attribute.withheld} class:hid={k < lit && attribute.withheld}></span>
-								{/each}
-							</div>
-						{:else}
-							<div class="bar" class:hid={attribute.withheld} aria-hidden="true">
-								<span class="fill" style:width="{attribute.records ? (lit / attribute.records) * 100 : 0}%"></span>
-							</div>
-						{/if}
+						{@render filledCells(attribute, "cell")}
 						<p class="caption">{m.ww_rating_panel_filled({ filled: fullCount(attribute.filled), records: recordsOf(attribute) })}</p>
 					</div>
 
 					{#if scored}
-						{#if attribute.filled === 0}
-							{@const [before, after] = around(m.ww_rating_panel_unfilled({ points: MARK, n: worth }))}
-							<p class="open-pts">{before}<b>{fullCount(worth)}</b>{after}</p>
-						{:else if open <= 0}
-							<p class="open-pts full">{m.ww_rating_panel_full()}</p>
-						{:else}
-							{@const [before, after] = around(
-								m.ww_rating_panel_open({ points: MARK, n: open, blank: fullCount(attribute.records - lit), records: recordsOf(attribute) }),
-							)}
-							<p class="open-pts">{before}<b>{fullCount(open)}</b>{after}</p>
-						{/if}
+						{@render openLine(attribute, "p", "open-pts")}
 					{/if}
 
 					{#if ON_MAP.has(attribute.field) && attribute.filled > 0}
@@ -453,6 +511,7 @@ const showsValue = $derived(
 	}
 
 	.bar {
+		display: block;
 		height: 12px;
 		box-sizing: border-box;
 		border: 1.5px solid color-mix(in srgb, #cfd6ee 55%, transparent);
@@ -762,59 +821,228 @@ const showsValue = $derived(
 		}
 	}
 
-	/* Stacked above the table, the panel takes rows from it: the title and
-	   score share a line and the cells shrink, so the table keeps its height. */
+	.gist,
+	.shut {
+		display: none;
+	}
+
+	/* Above the table under 1024px: only the gist, one line each for the name and
+	   score, the cells and the open points. A tap swaps the table for the rest. */
 	@media (max-width: 1023px) {
-		.body {
-			padding: 10px 14px 10px;
+		.gisted:not(.open) > .body {
+			display: none;
 		}
 
-		.eyebrow {
-			margin-bottom: 2px;
-		}
-
-		.head {
-			display: flex;
-			align-items: baseline;
-			justify-content: space-between;
-			gap: 0 12px;
-		}
-
-		.title {
-			font-size: 1.1rem;
-		}
-
-		.score {
+		.gisted .gist {
 			flex: none;
+			display: block;
+			width: 100%;
+			min-height: 44px;
+			box-sizing: border-box;
 			margin: 0;
+			padding: 8px 14px 9px;
+			background: none;
+			border: none;
+			color: inherit;
+			font: inherit;
+			text-align: left;
+			cursor: pointer;
 		}
 
-		.awarded {
-			font-size: 1.6rem;
+		.gisted.open .gist {
+			border-bottom: 1px solid #6472a7;
 		}
 
-		.records {
-			margin: 8px 0 0;
+		.gist:focus-visible {
+			outline: 2px solid #fad702;
+			outline-offset: -4px;
 		}
 
-		.cells {
+		.gist-in {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		}
+
+		.gist-head,
+		.gist-mid {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		.gist-head {
+			align-items: baseline;
+		}
+
+		.gist-title {
+			min-width: 0;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			font-family: var(--rt-font-display);
+			font-size: 1.1rem;
+			line-height: 1.2;
+			letter-spacing: 0.03em;
+			color: #fad702;
+		}
+
+		.gist-score {
+			flex: none;
+			font-family: var(--rt-font-display);
+			font-size: 0.9rem;
+			line-height: 1.2;
+			color: color-mix(in srgb, #fad702 75%, transparent);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.gist-score b {
+			font-weight: normal;
+			font-size: 1.3rem;
+			color: #fad702;
+		}
+
+		.ticks {
+			display: flex;
 			gap: 3px;
 		}
 
-		.cell {
+		.tick {
+			flex: none;
 			width: 10px;
 			height: 10px;
-			border-width: 1px;
+			box-sizing: border-box;
+			border: 1px solid color-mix(in srgb, #cfd6ee 55%, transparent);
+			border-radius: 2px;
+		}
+
+		.tick.on {
+			background: var(--color-gold-bar);
+			border-color: var(--color-gold-shard);
+		}
+
+		.tick.hid {
+			background: repeating-linear-gradient(
+				135deg,
+				var(--color-gold-bar) 0 3px,
+				color-mix(in srgb, var(--color-gold-bar) 45%, transparent) 3px 5px
+			);
+			border-color: var(--color-gold-shard);
+		}
+
+		.gist .bar {
+			flex: 1 1 auto;
+			height: 8px;
+		}
+
+		.gist-more {
+			flex: none;
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			margin-left: auto;
+			font-size: 12px;
+			line-height: 1.25;
+			color: #a7b4e8;
+		}
+
+		.gist-more svg {
+			width: 11px;
+			height: 7px;
+			fill: none;
+			stroke: #fad702;
+			stroke-width: 1.6;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			transition: transform 160ms ease-out;
+		}
+
+		.open .gist-more svg {
+			transform: rotate(180deg);
+		}
+
+		.open .gist-more-words {
+			display: none;
+		}
+
+		.gist:hover .gist-more {
+			color: #fad702;
+		}
+
+		.gist-open {
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			font-size: 12px;
+			line-height: 1.35;
+			color: #cfd6ee;
+		}
+
+		/* Opened, the line reads whole: the body below leaves it to the gist. */
+		.open .gist-open {
+			white-space: normal;
+		}
+
+		.gist-open b {
+			color: #fad702;
+			font-weight: 500;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.gisted.open .shut {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			min-height: 40px;
+			margin: -6px 0 6px;
+			padding: 0;
+			background: none;
+			border: none;
+			color: #a7b4e8;
+			font: inherit;
+			font-size: 0.88rem;
+			cursor: pointer;
+		}
+
+		.shut svg {
+			width: 7px;
+			height: 11px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.6;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+
+		.shut:hover,
+		.shut:focus-visible {
+			color: #fad702;
+		}
+
+		.shut:focus-visible {
+			outline: 2px solid #fad702;
+			outline-offset: 2px;
+		}
+
+		/* The gist above already says these. */
+		.gisted .body .head,
+		.gisted .body .records > .cells,
+		.gisted .body .records > .bar,
+		.gisted .body .open-pts {
+			display: none;
+		}
+
+		.body {
+			padding: 14px 14px 14px;
+		}
+
+		.records {
+			margin: 6px 0 0;
 		}
 
 		.caption {
-			margin-top: 4px;
-			font-size: 12px;
-		}
-
-		.open-pts {
-			margin-top: 8px;
-			font-size: 12px;
+			margin-top: 0;
 		}
 
 		.value {

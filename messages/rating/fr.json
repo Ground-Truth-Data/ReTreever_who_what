@@ -364,6 +364,8 @@
 	"ww_rating_stakeholder_role_supplier": "Fournisseur",
 	"ww_rating_panel_label": "À propos de cet attribut",
 	"ww_rating_panel_idle": "Faites défiler ou touchez une ligne pour voir ce qu’elle vaut.",
+	"ww_rating_panel_tell_more": "En savoir plus",
+	"ww_rating_panel_back": "Retour au tableau",
 	"ww_rating_panel_points": "points",
 	"ww_rating_panel_filled": "Renseigné dans {filled} sur {records}",
 	"ww_rating_panel_open": [

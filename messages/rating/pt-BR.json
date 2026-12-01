@@ -364,6 +364,8 @@
 	"ww_rating_stakeholder_role_supplier": "Fornecedor",
 	"ww_rating_panel_label": "Sobre este atributo",
 	"ww_rating_panel_idle": "Role ou toque em uma linha para ver quanto ela vale.",
+	"ww_rating_panel_tell_more": "Mais sobre isto",
+	"ww_rating_panel_back": "Voltar à tabela",
 	"ww_rating_panel_points": "pontos",
 	"ww_rating_panel_filled": "Preenchido em {filled} de {records}",
 	"ww_rating_panel_open": [

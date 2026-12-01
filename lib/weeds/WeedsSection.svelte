@@ -69,6 +69,8 @@ let fresh = $state(true);
 let pinned = $state(false);
 // The table's active row, an index into the attributes it is shown.
 let row = $state(-1);
+// Under 1024px the panel, opened from its gist, stands where the table was.
+let reading = $state(false);
 
 async function load(table: WeedsTableName) {
 	if (answers[table] || inFlight.has(table)) return;
@@ -321,9 +323,9 @@ function barKeydown(e: KeyboardEvent) {
 					</p>
 				</div>
 			{:else}
-				<div class="split">
+				<div class="split" class:reading>
 					<WeedsTable {attributes} {line} sweep={active} bind:active={row} />
-					<WeedsPanel attribute={attributes[row]} table={active} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} />
+					<WeedsPanel attribute={attributes[row]} table={active} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} bind:open={reading} />
 				</div>
 				<div class="foot">
 					<p class="count" aria-live="polite">
@@ -546,22 +548,48 @@ function barKeydown(e: KeyboardEvent) {
 		flex-direction: column;
 	}
 
-	/* The panel explains the table's active row: stacked above it on a narrow
-	   screen, so a change shows at once; beside it from 1024px, where the
+	/* The panel explains the table's active row: its gist stacked above it on a
+	   narrow screen, so a change shows at once; beside it from 1024px, where the
 	   table scrolls inside the pin and the panel holds still. */
 	.split {
 		flex: 0 1 auto;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 10px;
 	}
 
-	/* Capped so the table under it keeps rows to scroll; the panel scrolls inside past that. */
 	.split > :global(.weeds-panel) {
 		order: -1;
 		flex: none;
-		max-height: min(11rem, 26dvh);
+	}
+
+	/* Opened, the whole panel takes the table's room and scrolls inside it. The
+	   stage's breathing room shrinks too, so the table under the gist keeps its rows. */
+	@media (max-width: 1023px) {
+		.weeds-stage {
+			gap: 10px;
+			padding-top: 14px;
+			padding-bottom: 12px;
+		}
+
+		.panel > .from {
+			margin-bottom: 6px;
+		}
+
+		.panel > .foot {
+			margin-top: 6px;
+			padding-top: 6px;
+		}
+
+		.split.reading > :global(.weeds-frame) {
+			display: none;
+		}
+
+		.split.reading > :global(.weeds-panel) {
+			flex: 0 1 auto;
+			min-height: 0;
+		}
 	}
 
 	@media (min-width: 1024px) {
