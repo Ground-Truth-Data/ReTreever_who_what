@@ -86,6 +86,12 @@ describe("the legend's page links", () => {
 		expect(state.pressed).toBe("Arbor Atlas");
 	});
 
+	it("a tab that lists records, with no chip to press, still links the page", () => {
+		const { target } = legend({ still: true });
+		expect(target.querySelectorAll("a")).toHaveLength(1);
+		expect(target.querySelector("button")).toBeNull();
+	});
+
 	it("a page that is not http or https draws no link", () => {
 		const { target } = legend({ platforms: [{ name: "Arbor Atlas", mark: 0, page: "javascript:alert(1)" }] });
 		expect(target.querySelector("a")).toBeNull();

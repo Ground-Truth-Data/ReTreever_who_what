@@ -89,27 +89,27 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 		<span class="sources-label" id={labelId}>{m.ww_rating_weeds_sources()}</span>
 		{#each platforms as p (p.name)}
 			{@const page = safeHref(p.page)}
-			{#if still}
-				<span class="src-chip" data-platform={p.name}>{@render mark(p.mark)}{p.name}</span>
-			{:else}
-				<span class="chip-group" class:linked={page !== null}>
-				<button
-					type="button"
-					class="src-chip"
-					data-platform={p.name}
-					aria-pressed={pressed === p.name}
-					onclick={() => (pressed = pressed === p.name ? null : p.name)}
-				>
-					{@render mark(p.mark)}{p.name}
-					<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(attributes.length) })}</small>
-				</button>
+			<span class="chip-group" class:linked={page !== null}>
+				{#if still}
+					<span class="src-chip" data-platform={p.name}>{@render mark(p.mark)}{p.name}</span>
+				{:else}
+					<button
+						type="button"
+						class="src-chip"
+						data-platform={p.name}
+						aria-pressed={pressed === p.name}
+						onclick={() => (pressed = pressed === p.name ? null : p.name)}
+					>
+						{@render mark(p.mark)}{p.name}
+						<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(attributes.length) })}</small>
+					</button>
+				{/if}
 				{#if page}
 					<a class="src-open" href={page} target="_blank" rel="noopener" aria-label={m.ww_rating_weeds_source_open({ name: p.name })}>
 						<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5h5.5V8M9.2 2.8 2.8 9.2" /></svg>
 					</a>
 				{/if}
-				</span>
-			{/if}
+			</span>
 		{/each}
 	</div>
 {/if}
