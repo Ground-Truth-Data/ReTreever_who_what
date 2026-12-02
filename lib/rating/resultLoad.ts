@@ -14,6 +14,8 @@ export interface SearchResult {
 	scoreRunId: string | null;
 	/** Secondary line — an org's stakeholder category. Projects have none. */
 	hint?: string | null;
+	/** An org's own logo is held and the host serves it; absent unless the load asked. */
+	hasLogo?: boolean;
 }
 
 // Follows exactly one redirect: SvelteKit's server-side fetch of an internal
@@ -62,6 +64,7 @@ export type OrgRow = {
 	/** The published percentile, 0–100. */
 	rating: number | null;
 	primaryStakeholderCategoryName: string | null;
+	hasLogo?: boolean;
 };
 
 /** One project as the record endpoint answers the fields this page asks for. */
@@ -79,8 +82,9 @@ export async function loadOrganization(
 	organizationKey: string,
 	endpoints: WhoWhatEndpoints,
 	fail: WhoWhatFail,
+	withLogo = false,
 ): Promise<SearchResult> {
-	const fields = "organizationKey,organizationName,rating,primaryStakeholderCategory";
+	const fields = `organizationKey,organizationName,rating,primaryStakeholderCategory${withLogo ? ",hasLogo" : ""}`;
 	const { item: org, scoreRunId } = await fetchItem<OrgRow>(
 		fetch,
 		`${endpoints.organization?.(organizationKey) ?? ""}?fields=${fields}`,
@@ -95,6 +99,7 @@ export async function loadOrganization(
 		rating: shown(org.rating),
 		scoreRunId,
 		hint: org.primaryStakeholderCategoryName,
+		...(withLogo ? { hasLogo: org.hasLogo === true } : {}),
 	};
 }
 

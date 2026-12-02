@@ -6,6 +6,7 @@
 	"ww_rating_state_open": "Datos abiertos",
 	"ww_rating_state_transparent": "Datos transparentes",
 	"ww_rating_state_unscored": "Sin calificar",
+	"ww_rating_org_logo_alt": "Logotipo de {name}",
 	"ww_rating_number_label": "{score}: {state}",
 	"ww_rating_notice_empty": "Escriba un nombre para buscar de nuevo.",
 	"ww_rating_notice_loading": "Aún está cargando — vuelva a intentarlo en un momento.",

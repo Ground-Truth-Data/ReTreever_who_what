@@ -17,6 +17,8 @@ import HelpSticker from "../stage/HelpSticker.svelte";
 import NumberFollower from "./NumberFollower.svelte";
 import GlobeSpinIcon from "../stage/GlobeSpinIcon.svelte";
 import RatingNumber from "./RatingNumber.svelte";
+import OrgLogo from "./OrgLogo.svelte";
+import { orgLogoPath } from "./orgLogoPath";
 import { heroGhost, heroScore, heroScoreOutOf } from "./heroScore";
 import MeasureSticker from "./MeasureSticker.svelte";
 import SearchBar from "../search/SearchBar.svelte";
@@ -215,6 +217,9 @@ const feedbackAbout = () => ({
 	rating: record?.rating ?? null,
 	tab: weedsHref ? WEEDS_TABLES[litIndex] : undefined,
 });
+
+const logoPath = $derived(tab === "orgs" ? orgLogoPath(record, routes.whoOrg) : null);
+const logoSrc = $derived(logoPath ? localizeHref(logoPath) : null);
 
 const noun = $derived(tab === "orgs" ? m.ww_search_noun_orgs() : m.ww_search_noun_projects());
 const LIST_ID = "rating-search-list";
@@ -476,12 +481,19 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 		<div class="hero-grid">
 			<div class="score-column">
 				{#if record}
-					<h1 class="name">
-						<span class="name-text">{record.name}</span>
-						{#if record.rating === null}
-							<span class="unscored">{m.ww_rating_state_unscored()}</span>
+					<div class="idline">
+						{#if logoSrc}
+							{#key logoSrc}
+								<OrgLogo src={logoSrc} name={record.name} />
+							{/key}
 						{/if}
-					</h1>
+						<h1 class="name">
+							<span class="name-text">{record.name}</span>
+							{#if record.rating === null}
+								<span class="unscored">{m.ww_rating_state_unscored()}</span>
+							{/if}
+						</h1>
+					</div>
 					{#if record.rating !== null}
 						<div class="number-slot">
 							<!-- Holds the place while the dog brings the number: zeros as wide as it, so nothing moves when it lands. -->
@@ -719,8 +731,17 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 		filter: drop-shadow(1px 2px 3px rgb(12 8 1 / 0.35));
 	}
 
+	.idline {
+		display: flex;
+		align-items: center;
+		gap: clamp(12px, 1.6vw, 20px);
+		min-width: 0;
+		max-width: 100%;
+	}
+
 	.name {
 		margin: 0;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -1222,10 +1243,14 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 			row-gap: 4px;
 		}
 
-		.name,
+		.idline,
 		.measure-slot,
 		.score-link-row {
 			flex-basis: 100%;
+		}
+
+		.idline {
+			justify-content: center;
 		}
 
 		.measure-slot {
