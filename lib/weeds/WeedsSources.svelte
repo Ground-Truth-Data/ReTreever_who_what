@@ -41,6 +41,7 @@ export { mark };
 import { untrack } from "svelte";
 import { m } from "$parent/src/lib/paraglide/messages";
 import { fullCount } from "./weedsFormat";
+import { safeHref } from "./safeHref";
 import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
 
 let {
@@ -87,9 +88,11 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 	<div class="sources" class:lit={pressed !== null} role="group" aria-labelledby={labelId}>
 		<span class="sources-label" id={labelId}>{m.ww_rating_weeds_sources()}</span>
 		{#each platforms as p (p.name)}
+			{@const page = safeHref(p.page)}
 			{#if still}
 				<span class="src-chip" data-platform={p.name}>{@render mark(p.mark)}{p.name}</span>
 			{:else}
+				<span class="chip-group" class:linked={page !== null}>
 				<button
 					type="button"
 					class="src-chip"
@@ -100,6 +103,12 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 					{@render mark(p.mark)}{p.name}
 					<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(attributes.length) })}</small>
 				</button>
+				{#if page}
+					<a class="src-open" href={page} target="_blank" rel="noopener" aria-label={m.ww_rating_weeds_source_open({ name: p.name })}>
+						<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5h5.5V8M9.2 2.8 2.8 9.2" /></svg>
+					</a>
+				{/if}
+				</span>
 			{/if}
 		{/each}
 	</div>
@@ -151,6 +160,57 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 		cursor: pointer;
 	}
 
+	.chip-group {
+		flex: none;
+		display: inline-flex;
+		align-items: stretch;
+		transition: opacity 160ms;
+	}
+
+	.chip-group.linked .src-chip {
+		border-right-width: 0;
+		border-radius: 2px 0 0 2px;
+	}
+
+	.src-open {
+		position: relative;
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		color: var(--color-gold-bar);
+		background: color-mix(in srgb, var(--color-gold-bar) 4%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-gold-bar) 55%, transparent);
+		border-radius: 0 2px 2px 0;
+		text-decoration: none;
+		transition:
+			background 160ms,
+			color 160ms,
+			border-color 160ms;
+	}
+
+	.src-open svg {
+		width: 12px;
+		height: auto;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.src-open:hover {
+		background: var(--color-gold-bar);
+		color: #000;
+		border-color: var(--color-gold-bar);
+	}
+
+	.src-open:focus-visible {
+		outline: 2px solid var(--rt-yellow);
+		outline-offset: 2px;
+	}
+
 	.src-chip small {
 		color: color-mix(in srgb, var(--rtvr-on-dark) 58%, transparent);
 		font-size: 12px;
@@ -181,7 +241,7 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 		color: #000;
 	}
 
-	.sources.lit .src-chip[aria-pressed="false"] {
+	.sources.lit .chip-group:has(.src-chip[aria-pressed="false"]) {
 		opacity: 0.55;
 	}
 
@@ -229,10 +289,15 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 			font-size: 13px;
 		}
 
-		button.src-chip::before {
+		button.src-chip::before,
+		.src-open::before {
 			content: "";
 			position: absolute;
 			inset: -7px 0;
+		}
+
+		.src-open {
+			width: 40px;
 		}
 
 		button.src-chip:focus-visible {
@@ -241,7 +306,9 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.src-chip {
+		.src-chip,
+		.chip-group,
+		.src-open {
 			transition: none;
 		}
 	}

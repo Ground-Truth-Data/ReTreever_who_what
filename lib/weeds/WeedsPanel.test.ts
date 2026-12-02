@@ -373,8 +373,8 @@ describe("the location rows say where they are", () => {
 
 describe("the panel names the platforms that fill the attribute", () => {
 	const platforms = [
-		{ name: "Arbor Atlas", mark: 0 },
-		{ name: "Rootbook", mark: 3 },
+		{ name: "Arbor Atlas", mark: 0, page: null },
+		{ name: "Rootbook", mark: 3, page: "https://rootbook.example/p/1" },
 	];
 	const out = (sources: string[]) =>
 		render(WeedsPanel, { props: { attribute: attr({ filled: 2, example: "Riverbend", sources }), table: "stakeholders", platforms } }).body.replace(
@@ -385,12 +385,28 @@ describe("the panel names the platforms that fill the attribute", () => {
 
 	it("each by name, with its mark", () => {
 		const html = out(["Arbor Atlas", "Rootbook"]);
-		expect(named(html)).toEqual(["Arbor Atlas", "Rootbook"]);
-		expect(html.match(/<span class="source\b[^"]*"[^>]*><svg/g)).toHaveLength(2);
+		expect(html.match(/class="source\b[^"]*"[^>]*><svg/g)).toHaveLength(2);
 	});
 
 	it("only the ones that fill it", () => {
-		expect(named(out(["Rootbook"]))).toEqual(["Rootbook"]);
+		expect(named(out(["Rootbook"]))).toEqual([]);
+		expect(named(out(["Arbor Atlas"]))).toEqual(["Arbor Atlas"]);
+	});
+
+	it("a platform with a page is a link to it in a new tab; one without stays plain text", () => {
+		const html = out(["Arbor Atlas", "Rootbook"]);
+		const links = [...html.matchAll(/<a class="source\b[^"]*"([^>]*)>/g)].map((a) => a[1]);
+		expect(links).toHaveLength(1);
+		expect(links[0]).toContain('href="https://rootbook.example/p/1"');
+		expect(links[0]).toContain('target="_blank"');
+		expect(links[0]).toContain('rel="noopener"');
+		expect(named(html)).toEqual(["Arbor Atlas"]);
+	});
+
+	it("a page that is not http or https is never a link", () => {
+		const bad = [{ name: "Rootbook", mark: 3, page: "javascript:alert(1)" }];
+		const html = render(WeedsPanel, { props: { attribute: attr({ filled: 2, example: "x", sources: ["Rootbook"] }), table: "stakeholders", platforms: bad } }).body;
+		expect(html).not.toMatch(/<a class="source\b/);
 	});
 
 	it("an attribute with no source names none", () => {

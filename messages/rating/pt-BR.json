@@ -57,6 +57,7 @@
 	"ww_rating_weeds_digging": "Cavando…",
 	"ww_rating_weeds_rows_capped": "{count} linhas exibidas · há mais",
 	"ww_rating_weeds_sources": "Dados de",
+	"ww_rating_weeds_source_open": "Abrir a página em {name}",
 	"ww_rating_weeds_source_fills": "{filled} de {count}",
 	"ww_rating_weeds_points_of": "{scored} de {available}",
 	"ww_rating_weeds_col_attribute": "Atributo",

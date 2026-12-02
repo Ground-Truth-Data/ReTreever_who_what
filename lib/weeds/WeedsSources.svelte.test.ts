@@ -17,8 +17,8 @@ const attr = (field: string, filled: number, sources: string[]): WeedsAttribute 
 });
 
 const platforms = [
-	{ name: "Arbor Atlas", mark: 0 },
-	{ name: "Rootbook", mark: 3 },
+	{ name: "Arbor Atlas", mark: 0, page: "https://arbor.example/p/7" },
+	{ name: "Rootbook", mark: 3, page: null },
 ];
 const attributes = [
 	attr("LandTable.landName", 2, ["Arbor Atlas", "Rootbook"]),
@@ -64,6 +64,33 @@ const click = (el: Element) => {
 	flushSync();
 };
 const pressed = (chips: HTMLElement[]) => chips.map((c) => c.getAttribute("aria-pressed"));
+
+describe("the legend's page links", () => {
+	it("a platform with a page gets one link beside its chip, named for the platform; one without gets none", () => {
+		const { target } = legend();
+		const links = [...target.querySelectorAll<HTMLAnchorElement>("a")];
+		expect(links).toHaveLength(1);
+		expect(links[0].getAttribute("href")).toBe("https://arbor.example/p/7");
+		expect(links[0].getAttribute("target")).toBe("_blank");
+		expect(links[0].getAttribute("rel")).toBe("noopener");
+		expect(links[0].getAttribute("aria-label")).toContain("Arbor Atlas");
+		expect(links[0].closest("[data-platform]")).toBeNull();
+	});
+
+	it("pressing the chip still picks the platform; pressing the link does not", () => {
+		const { state, target, chips } = legend();
+		target.addEventListener("click", (e) => e.preventDefault());
+		click(target.querySelector("a") as Element);
+		expect(state.pressed).toBeNull();
+		click(chips[0]);
+		expect(state.pressed).toBe("Arbor Atlas");
+	});
+
+	it("a page that is not http or https draws no link", () => {
+		const { target } = legend({ platforms: [{ name: "Arbor Atlas", mark: 0, page: "javascript:alert(1)" }] });
+		expect(target.querySelector("a")).toBeNull();
+	});
+});
 
 describe("the legend's chips", () => {
 	it("one chip per platform, each counting the attributes it fills out of the tab's", () => {

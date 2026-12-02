@@ -57,6 +57,7 @@
 	"ww_rating_weeds_digging": "On creuse…",
 	"ww_rating_weeds_rows_capped": "{count} lignes affichées · il y en a d’autres",
 	"ww_rating_weeds_sources": "Données de",
+	"ww_rating_weeds_source_open": "Ouvrir la page sur {name}",
 	"ww_rating_weeds_source_fills": "{filled} sur {count}",
 	"ww_rating_weeds_points_of": "{scored} sur {available}",
 	"ww_rating_weeds_col_attribute": "Attribut",

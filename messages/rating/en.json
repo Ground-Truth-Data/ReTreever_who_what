@@ -57,6 +57,7 @@
 	"ww_rating_weeds_digging": "Digging…",
 	"ww_rating_weeds_rows_capped": "{count} rows shown · there are more",
 	"ww_rating_weeds_sources": "Data from",
+	"ww_rating_weeds_source_open": "Open the page on {name}",
 	"ww_rating_weeds_source_fills": "{filled} of {count}",
 	"ww_rating_weeds_points_of": "{scored} of {available}",
 	"ww_rating_weeds_col_attribute": "Attribute",

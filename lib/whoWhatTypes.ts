@@ -90,13 +90,13 @@ export type WeedsAttribute = {
 
 /**
  * One table's answer as attributes. `platforms` name the records' sources once, in name order; `mark` is a platform's
- * place, from 0, among every public platform, the same on every tab and page. `projects` is an org's Projects tab
+ * place, from 0, among every public platform, the same on every tab and page; `page` is the scope's own page on that platform, null when none is stored. `projects` is an org's Projects tab
  * only: the one table that lists records, its linked projects best first, capped.
  */
 export type WeedsAttributes = {
 	table: WeedsTable;
 	attributes: WeedsAttribute[];
-	platforms: { name: string; mark: number }[];
+	platforms: { name: string; mark: number; page: string | null }[];
 	projects?: WeedsProjectList;
 	/**
 	 * The Stakeholders tab only: who does what, capped. `orgs` are the tab's organizations, most complete first, each

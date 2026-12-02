@@ -283,7 +283,13 @@ const showsValue = $derived(
 						<p class="filled-by">
 							{m.ww_rating_panel_filled_by()}
 							{#each attribute.sources as name (name)}
-								<span class="source">{@render mark(platforms?.find((p) => p.name === name)?.mark)}{name}</span>
+								{@const platform = platforms?.find((p) => p.name === name)}
+								{@const page = safeHref(platform?.page)}
+								{#if page}
+									<a class="source" href={page} target="_blank" rel="noopener">{@render mark(platform?.mark)}{name}</a>
+								{:else}
+									<span class="source">{@render mark(platform?.mark)}{name}</span>
+								{/if}
 							{/each}
 						</p>
 					{/if}
@@ -596,6 +602,16 @@ const showsValue = $derived(
 		align-items: center;
 		gap: 5px;
 		color: var(--rtvr-on-dark);
+	}
+
+	a.source {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-color: color-mix(in srgb, var(--color-gold-bar) 70%, transparent);
+	}
+
+	a.source:hover {
+		text-decoration-color: var(--rt-yellow);
 	}
 
 	.value {
