@@ -449,8 +449,6 @@ const pointsLabel = (a: WeedsAttribute) =>
 		.share {
 			margin-top: 0;
 			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
 		}
 
 		td.points {
@@ -459,20 +457,22 @@ const pointsLabel = (a: WeedsAttribute) =>
 		}
 
 		.earned {
-			vertical-align: top;
+			display: flex;
+			justify-content: flex-end;
 		}
 
 		.of {
+			display: block;
 			margin-left: 0;
 			font-size: 12px;
 		}
 
 		thead th:first-child {
-			width: 36%;
+			width: 30%;
 		}
 
 		thead th.points {
-			width: 7.5rem;
+			width: 6.5rem;
 		}
 	}
 </style>
