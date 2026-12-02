@@ -415,9 +415,56 @@ const pointsLabel = (a: WeedsAttribute) =>
 	}
 
 	@media (max-width: 767px) {
+		.weeds-table {
+			line-height: 1.2;
+		}
+
 		th,
 		td {
-			padding: 8px;
+			padding: 4px 8px;
+		}
+
+		thead th {
+			padding-block: 4px;
+		}
+
+		tbody th,
+		tbody td {
+			height: 40px;
+		}
+
+		.name {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+
+		.shown {
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+		}
+
+		.share {
+			margin-top: 0;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		td.points {
+			--glyph-h: 16px;
+			line-height: 1;
+		}
+
+		.earned {
+			vertical-align: top;
+		}
+
+		.of {
+			margin-left: 0;
+			font-size: 12px;
 		}
 
 		thead th:first-child {
