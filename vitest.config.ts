@@ -39,6 +39,8 @@ export default defineConfig({
 			$gc: `${RAPPER}/gc`,
 			$rt: `${RAPPER}/rt`,
 		},
+		// Without it `svelte` resolves to its server build, where mount() throws.
+		conditions: ["browser"],
 	},
 	// _rapper/ and _siblings/ carry other repos' tests. vitest reads this file, not vite.config.ts.
 	test: {
