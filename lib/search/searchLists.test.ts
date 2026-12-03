@@ -12,7 +12,7 @@ function fetchReturning(body: unknown, ok = true) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("loadOrgList", () => {
-	it("asks for one capped page of the biggest, with the key, name, category and final score", async () => {
+	it("asks for one capped page best rated first, with the key, name, category and final score", async () => {
 		const fetch = fetchReturning({ organizations: [] });
 		await loadOrgList(fetch, ENDPOINTS);
 		expect(fetch).toHaveBeenCalledTimes(1);
@@ -20,7 +20,7 @@ describe("loadOrgList", () => {
 		expect(url.pathname).toBe("/api/who/organizations");
 		expect(Object.fromEntries(url.searchParams)).toEqual({
 			fields: "organizationKey,organizationName,primaryStakeholderCategory,rating",
-			sort: "size",
+			sort: "rating",
 			limit: String(LIST_LIMIT),
 		});
 	});
@@ -93,7 +93,7 @@ describe("a request its page aborted", () => {
 });
 
 describe("loadProjectList", () => {
-	it("asks for one capped page of scored projects, biggest first, with key, name and score", async () => {
+	it("asks for one capped page of scored projects, best rated first, with key, name and score", async () => {
 		const fetch = fetchReturning({ projects: [] });
 		await loadProjectList(fetch, ENDPOINTS, "mangrove");
 		expect(fetch).toHaveBeenCalledTimes(1);
@@ -102,13 +102,13 @@ describe("loadProjectList", () => {
 		expect(Object.fromEntries(url.searchParams)).toEqual({
 			scored: "true",
 			fields: "projectKey,projectName,rating",
-			sort: "size",
+			sort: "rating",
 			limit: String(LIST_LIMIT),
 			q: "mangrove",
 		});
 	});
 
-	it("maps a row to key, name and rating, keeping the server's size order", async () => {
+	it("maps a row to key, name and rating, keeping the server's order", async () => {
 		const fetch = fetchReturning({
 			projects: [
 				{ projectKey: "p1", projectName: "Waterways", rating: 55.7 },
@@ -116,7 +116,7 @@ describe("loadProjectList", () => {
 				{ projectKey: "p3", projectName: "Zero", rating: 0 },
 			],
 		});
-		expect((await loadProjectList(fetch, ENDPOINTS)).map((r) => r.key)).toEqual(["p1", "p2", "p3"]);
+		expect((await loadProjectList(fetch, ENDPOINTS, "", undefined, "name")).map((r) => r.key)).toEqual(["p1", "p2", "p3"]);
 		expect((await loadProjectList(fetch, ENDPOINTS, "", undefined, "rating")).map((r) => r.key)).toEqual(["p2", "p1", "p3"]);
 	});
 
@@ -158,22 +158,20 @@ describe("loadMostViewed", () => {
 
 describe("orderRows", () => {
 	const row = (key: string, name: string, rating: number | null = null): SearchListItem => ({ key, name, rating });
-	// As the server sent them, biggest first.
-	const bySize = [row("1", "Big Canopy", 40), row("2", "Canada Trees", 90), row("3", "Can", null), row("4", "Pecan Grove", 70), row("5", "Oak", 10)];
+	const rows = [row("1", "Big Canopy", 40), row("2", "Canada Trees", 90), row("3", "Can", null), row("4", "Pecan Grove", 70), row("5", "Oak", 10)];
 	const keys = (rows: SearchListItem[]) => rows.map((r) => r.key);
 
-	it("a typed query leads with the exact name, then names that start with it, then the rest, each biggest first", () => {
-		expect(keys(orderRows(bySize, "size", " CAN "))).toEqual(["3", "2", "1", "4"]);
+	it("a typed query leads with the exact name, then names that start with it, then the rest", () => {
+		expect(keys(orderRows(rows, "name", " CAN "))).toEqual(["3", "2", "1", "4"]);
 	});
 
 	it("the panel's order holds inside each match group", () => {
-		expect(keys(orderRows(bySize, "rating", "can"))).toEqual(["3", "2", "4", "1"]);
-		expect(keys(orderRows(bySize, "name", "can"))).toEqual(["3", "2", "1", "4"]);
+		expect(keys(orderRows(rows, "rating", "can"))).toEqual(["3", "2", "4", "1"]);
+		expect(keys(orderRows(rows, "name", "can"))).toEqual(["3", "2", "1", "4"]);
 	});
 
 	it("an empty bar keeps every row in the panel's order", () => {
-		expect(keys(orderRows(bySize, "size"))).toEqual(["1", "2", "3", "4", "5"]);
-		expect(keys(orderRows(bySize, "rating"))).toEqual(["2", "4", "1", "5", "3"]);
-		expect(keys(orderRows(bySize, "name"))).toEqual(["1", "3", "2", "5", "4"]);
+		expect(keys(orderRows(rows, "rating"))).toEqual(["2", "4", "1", "5", "3"]);
+		expect(keys(orderRows(rows, "name"))).toEqual(["1", "3", "2", "5", "4"]);
 	});
 });

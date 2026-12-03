@@ -24,9 +24,9 @@ export type ProjectListRow = {
 	rating: number | null;
 };
 
-/** How the panel orders a list: the server's size order, the published rating, or the name. */
-export type SearchOrder = "size" | "rating" | "name";
-export const SEARCH_ORDERS: readonly SearchOrder[] = ["size", "rating", "name"];
+/** How the panel orders a list: the published rating or the name. */
+export type SearchOrder = "rating" | "name";
+export const SEARCH_ORDERS: readonly SearchOrder[] = ["rating", "name"];
 
 const byName = (a: SearchListItem, b: SearchListItem) => a.name.localeCompare(b.name);
 
@@ -42,13 +42,11 @@ function byRating(a: SearchListItem, b: SearchListItem): number {
 
 /**
  * The rows a query shows, in the panel's order: an exact name, then names
- * that start with the words, then the rest that contain them. Size has no
- * number on the client: the loader asked the server for it, so it is the
- * order the rows arrived in.
+ * that start with the words, then the rest that contain them.
  */
 export function orderRows(items: SearchListItem[], order: SearchOrder, query = ""): SearchListItem[] {
 	const q = normalizeQuery(query);
-	const within = order === "rating" ? byRating : order === "name" ? byName : () => 0;
+	const within = order === "rating" ? byRating : byName;
 	const group = (item: SearchListItem) => {
 		const name = normalizeQuery(item.name);
 		return name === q ? 0 : name.startsWith(q) ? 1 : 2;
@@ -79,7 +77,7 @@ export async function loadOrgList(
 	endpoints: WhoWhatEndpoints,
 	query = "",
 	signal?: AbortSignal,
-	order: SearchOrder = "size",
+	order: SearchOrder = "rating",
 ): Promise<SearchListItem[]> {
 	// Empty, not a fetch at "/undefined".
 	if (!endpoints.organizations) return [];
@@ -113,7 +111,7 @@ export async function loadProjectList(
 	endpoints: WhoWhatEndpoints,
 	query = "",
 	signal?: AbortSignal,
-	order: SearchOrder = "size",
+	order: SearchOrder = "rating",
 ): Promise<SearchListItem[]> {
 	if (!endpoints.projects) return [];
 	// scored: only projects the published run scored.

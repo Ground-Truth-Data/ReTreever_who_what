@@ -3,12 +3,11 @@ import { m } from "$parent/src/lib/paraglide/messages";
 import type { SearchOrder } from "./searchLists";
 
 /** The panel's choice for the visit, shared by every search bar on the site. */
-export const searchOrder = $state<{ by: SearchOrder }>({ by: "size" });
+export const searchOrder = $state<{ by: SearchOrder }>({ by: "rating" });
 
 export function orderLabel(order: SearchOrder): string {
 	if (order === "rating") return m.ww_search_list_best_rated();
-	if (order === "name") return m.ww_search_list_a_z();
-	return m.ww_search_list_biggest();
+	return m.ww_search_list_a_z();
 }
 </script>
 
