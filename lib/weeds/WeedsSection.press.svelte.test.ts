@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WeedsSection from "./WeedsSection.svelte";
 import type { WeedsAttributes } from "../whoWhatTypes";
 
@@ -26,8 +26,16 @@ const projects: WeedsAttributes = {
 	},
 };
 
+// This child's happy-dom gives a table section no `rows`, which WeedsProjects reads to measure its head.
+const sectionRows = Object.getOwnPropertyDescriptor(HTMLTableSectionElement.prototype, "rows");
+beforeEach(() => {
+	Object.defineProperty(HTMLTableSectionElement.prototype, "rows", { configurable: true, get() { return (this as HTMLElement).querySelectorAll("tr"); } });
+});
+
 let app: ReturnType<typeof mount> | null = null;
 afterEach(() => {
+	if (sectionRows) Object.defineProperty(HTMLTableSectionElement.prototype, "rows", sectionRows);
+	else delete (HTMLTableSectionElement.prototype as { rows?: unknown }).rows;
 	if (app) unmount(app);
 	app = null;
 	document.body.innerHTML = "";
