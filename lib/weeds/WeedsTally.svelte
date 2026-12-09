@@ -170,7 +170,10 @@ const status = $derived.by(() => {
 			<p class="note">{m.ww_rating_tally_not_broken_down_long()}</p>
 		{/if}
 	</div>
-	{#if name}{@render exporter()}{/if}
+	<div class="acts">
+		{#if name}{@render exporter()}{/if}
+		{@render code()}
+	</div>
 </aside>
 
 <div class="tally strip" class:on={visible} class:waiting={!landed} class:done>
@@ -181,6 +184,10 @@ const status = $derived.by(() => {
 	</div>
 	{#if name}{@render exporter()}{/if}
 </div>
+
+{#snippet code()}
+	<a class="code" href={SCORING_CODE} target="_blank" rel="noopener noreferrer"><GithubMark />{m.ww_rating_scoring_code()}</a>
+{/snippet}
 
 {#snippet exporter()}
 	<div class="export" role="group" aria-label={m.ww_rating_export_label()}>
@@ -195,7 +202,7 @@ const status = $derived.by(() => {
 	<p class="links">
 		{#if traceHref}<a href={traceHref}>{m.ww_rating_trace_link()}</a>{/if}
 		{#if claim?.page}<a href={claim.page} target="_blank" rel="noopener noreferrer">{m.ww_rating_tally_claim_page()}</a>{/if}
-		<a class="code" href={SCORING_CODE} target="_blank" rel="noopener noreferrer"><GithubMark />{m.ww_rating_scoring_code()}</a>
+		<span class="code-foot">{@render code()}</span>
 	</p>
 </div>
 
@@ -423,6 +430,50 @@ const status = $derived.by(() => {
 		pointer-events: auto;
 	}
 
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.acts .export {
+		gap: 6px;
+	}
+
+	/* The card's one link out: the scoring code, drawn as the buttons beside it. */
+	.acts .code {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		min-height: 32px;
+		padding: 4px 8px;
+		border: 1px solid var(--color-gold-bar);
+		border-radius: 3px;
+		color: var(--color-gold-bar);
+		font: 700 12px var(--rt-font-web);
+		white-space: nowrap;
+		text-decoration: none;
+		pointer-events: auto;
+	}
+
+	.acts .code:hover {
+		background: color-mix(in srgb, var(--color-gold-bar) 14%, transparent);
+	}
+
+	.acts .code:focus-visible {
+		outline: 2px solid var(--color-gold-bar);
+		outline-offset: 2px;
+	}
+
+	.acts .code :global(.mark) {
+		height: 14px;
+	}
+
+	.code-foot {
+		display: contents;
+	}
+
 	.export button {
 		min-height: 32px;
 		padding: 4px 12px;
@@ -560,7 +611,8 @@ const status = $derived.by(() => {
 			display: flex;
 		}
 
-		.strip {
+		.strip,
+		.code-foot {
 			display: none;
 		}
 	}
@@ -618,6 +670,7 @@ const status = $derived.by(() => {
 		}
 
 		.export,
+		.acts .code,
 		.strip,
 		.trace-end {
 			display: none;

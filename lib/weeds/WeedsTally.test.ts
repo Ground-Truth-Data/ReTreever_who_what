@@ -65,7 +65,7 @@ describe("the tally card", () => {
 
 	it("keeps the trace link out of the card and the strip, once after them", () => {
 		const html = draw({ traceHref: "/who/a-a/score" });
-		expect(card(html)).not.toMatch(/<a\s/);
+		expect(card(html)).not.toContain('href="/who/a-a/score"');
 		expect(strip(html)).not.toMatch(/<a\s/);
 		expect(html.match(/href="\/who\/a-a\/score"/g)).toHaveLength(1);
 		expect(html.indexOf('href="/who/a-a/score"')).toBeGreaterThan(html.indexOf('class="tally strip'));
@@ -78,13 +78,13 @@ describe("the tally card", () => {
 		expect(html.match(/class="export/g)).toHaveLength(2);
 	});
 
-	it("ends with the peers line and the public scoring code, whether or not there is a trace page", () => {
+	it("links the public scoring code from the card and the foot, and ends with the peers line, whether or not there is a trace page", () => {
 		for (const traceHref of [undefined, "/who/a-a/score"]) {
 			const html = draw({ traceHref });
 			const foot = html.slice(html.indexOf('class="trace-end'));
 			expect(foot).toContain(m.ww_rating_hero_ranked({ count: "7", peers: peersOf("marketplace_ish") }));
 			expect(foot).toMatch(/<a[^>]*href="https:\/\/github\.com\/Ground-Truth-Data\/ReTreever_ratings"[^>]*target="_blank"/);
-			expect(card(html)).not.toContain("github.com");
+			expect(card(html)).toMatch(/<a[^>]*href="https:\/\/github\.com\/Ground-Truth-Data\/ReTreever_ratings"[^>]*target="_blank"/);
 		}
 	});
 
