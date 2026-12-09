@@ -27,10 +27,11 @@ const org: ScoreTally = {
 	scoreRunId: "run-1",
 	scoredAt: "2026-11-23T13:33:43.001Z",
 	reconciled: true,
-	org: { projects: 367, mean: 64.8, claimed: null, planted: 0, undisclosed: null, reviewed: false, ratio: null },
+	org: { projects: 367, mean: 64.8, claimed: null, planted: 0, undisclosed: null, reviewed: false, ratio: null, claim: null },
 };
 
-const draw = (props: Partial<{ litIndex: number; landed: boolean; traceHref: string; name: string }> = {}) =>
+const withClaim = (claim: NonNullable<ScoreTally["org"]>["claim"]): ScoreTally => ({ ...org, org: { ...org.org!, claim } });
+const draw = (props: Partial<{ litIndex: number; landed: boolean; traceHref: string; name: string; tally: ScoreTally }> = {}) =>
 	render(WeedsTally, { props: { tally: org, litIndex: 0, visible: true, ...props } }).body.replace(/<!--[\s\S]*?-->/g, "");
 const card = (html: string) => html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
 const strip = (html: string) => {
@@ -91,5 +92,32 @@ describe("the tally card", () => {
 		const html = draw();
 		expect(html).toContain('viewBox="0 0 16 16"');
 		expect(html).not.toMatch(/<svg[^>]*\swidth=/);
+	});
+});
+
+describe("the claim the number uses", () => {
+	const foot = (html: string) => html.slice(html.indexOf('class="trace-end'));
+
+	it("names the claim and links the page it was made on, in a new tab", () => {
+		const html = foot(draw({ tally: withClaim({ trees: 170000000, at: "2024-03-12T00:00:00.000Z", page: "https://example.org/about" }) }));
+		expect(html).toContain("170,000,000");
+		expect(html).toMatch(/<a href="https:\/\/example\.org\/about"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+	});
+
+	it("shows the size with no link when no public page holds the claim", () => {
+		const html = foot(draw({ tally: withClaim({ trees: 5000, at: null, page: null }) }));
+		expect(html).toContain("5,000");
+		expect(html.match(/<a /g)).toHaveLength(1);
+	});
+
+	it("says there is no claim on file when the score counts none, with no ratio in the step", () => {
+		const html = draw({ tally: withClaim(null) });
+		expect(foot(html)).toMatch(/<p class="claim[ "]/);
+		expect(card(html)).toMatch(/<li class="claim[^"]*"><span class="label[^"]*">[^<]*<\/span><span class="fig[^"]*">—<\/span>/);
+	});
+
+	it("says nothing about claims for a project", () => {
+		const { org: _, ...bare } = org;
+		expect(foot(draw({ tally: { ...bare, kind: "project" } }))).not.toMatch(/<p class="claim[ "]/);
 	});
 });

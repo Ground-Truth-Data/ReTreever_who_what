@@ -24,7 +24,7 @@ const org: ScoreTally = {
 	scoreRunId: "run-1",
 	scoredAt: "2026-11-23T13:33:43.001Z",
 	reconciled: true,
-	org: { projects: 367, mean: 64.8, claimed: null, planted: 0, undisclosed: null, reviewed: true, ratio: 0.42 },
+	org: { projects: 367, mean: 64.8, claimed: null, planted: 0, undisclosed: null, reviewed: true, ratio: 0.42, claim: null },
 };
 const input = { name: 'Plant for the Planet, "PftP"', url: "https://retreever.org/who/a-a", tally: org, counts: { possible: 240, filled: 96 } };
 
@@ -63,9 +63,9 @@ describe("the summary export", () => {
 		expect(bare.slice(4, 10).map((r) => r[2])).toEqual(["", "", "", "", "", "85.7"]);
 	});
 
-	it("an org without a reviewed claim multiplies by 1", () => {
+	it("an org without a reviewed claim has no ratio to give", () => {
 		const rows = summaryRows({ ...input, tally: { ...org, org: { ...org.org!, reviewed: false } } });
-		expect(rows[7][2]).toBe("1");
+		expect(rows[7][2]).toBe("");
 	});
 
 	it("quotes what needs quoting and ends rows with CRLF", () => {

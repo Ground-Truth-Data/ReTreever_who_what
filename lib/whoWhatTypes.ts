@@ -156,6 +156,8 @@ export type ScoreAnswer = {
 		undisclosed: number | null;
 		reviewed: boolean;
 		ratio: number | null;
+		/** The biggest claim the score counts: trees, ISO date it was made, the page it was made on (null when none is public); null when the score counts no claim. */
+		claim: { trees: number; at: string | null; page: string | null } | null;
 	};
 	/**
 	 * Where the score ranks in the published run; null when unranked. `group` is the role id the org was ranked in,

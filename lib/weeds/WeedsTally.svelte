@@ -85,6 +85,13 @@ $effect(() => {
 const runDay = $derived(
 	tally.scoredAt ? new Intl.DateTimeFormat(getLocale(), { dateStyle: "long" }).format(new Date(tally.scoredAt)) : null,
 );
+const claim = $derived(tally.kind === "org" ? tally.org?.claim : undefined);
+const claimLine = $derived.by(() => {
+	if (!claim) return null;
+	const trees = fullCount(claim.trees);
+	if (!claim.at) return m.ww_rating_tally_claim_undated({ trees });
+	return m.ww_rating_tally_claim_stated({ trees, date: new Intl.DateTimeFormat(getLocale(), { dateStyle: "long" }).format(new Date(claim.at)) });
+});
 const csv = () => name && downloadSummary({ name, url: location.href, tally, counts });
 
 const one = (n: number) => n.toFixed(1);
@@ -184,8 +191,10 @@ const status = $derived.by(() => {
 
 <div class="trace-end">
 	{#if place}<p class="ranked">{place.ranked}</p>{/if}
+	{#if claimLine}<p class="claim">{claimLine}</p>{:else if claim === null}<p class="claim">{m.ww_rating_tally_claim_none()}</p>{/if}
 	<p class="links">
 		{#if traceHref}<a href={traceHref}>{m.ww_rating_trace_link()}</a>{/if}
+		{#if claim?.page}<a href={claim.page} target="_blank" rel="noopener noreferrer">{m.ww_rating_tally_claim_page()}</a>{/if}
 		<a class="code" href={SCORING_CODE} target="_blank" rel="noopener noreferrer"><GithubMark />{m.ww_rating_scoring_code()}</a>
 	</p>
 </div>
@@ -514,6 +523,11 @@ const status = $derived.by(() => {
 		color: var(--rtvr-on-dark);
 		font-size: 16px;
 		font-weight: 700;
+	}
+
+	.claim {
+		color: var(--rt-cream-dim);
+		font-size: 15px;
 	}
 
 	.links {

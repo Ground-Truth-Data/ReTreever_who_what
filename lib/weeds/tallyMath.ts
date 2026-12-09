@@ -57,11 +57,10 @@ const decimal = (n: number, digits: number) =>
 	new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(n);
 const ratioText = (r: number) => (r >= 1 ? "1" : decimal(r, 2));
 
-/** An org's claim step as a multiplier: a reviewed claim's planted ÷ claimed, else × 1. A project has no claim step. */
+/** An org's claim step as a multiplier: a reviewed claim's planted ÷ claimed; no reviewed claim, no figure. A project has no claim step. */
 export function claimFactor(tally: ScoreTally): string {
-	if (tally.kind === "project") return DASH;
 	const ratio = tally.org?.reviewed ? tally.org.ratio : null;
-	return ratio === null || ratio === undefined ? "× 1" : `× ${ratioText(ratio)}`;
+	return tally.kind === "project" || ratio === null || ratio === undefined ? DASH : `× ${ratioText(ratio)}`;
 }
 
 /**

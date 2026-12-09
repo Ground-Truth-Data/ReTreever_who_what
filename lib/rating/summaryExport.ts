@@ -15,7 +15,7 @@ const num = (n: number | null | undefined, digits?: number) =>
 function claimValue(tally: ScoreTally): string {
 	if (tally.kind === "project") return "";
 	const ratio = tally.org?.reviewed ? tally.org.ratio : null;
-	return ratio === null || ratio === undefined ? "1" : String(Math.min(1, ratio));
+	return ratio === null || ratio === undefined ? "" : String(Math.min(1, ratio));
 }
 
 /** The export's rows, header first; every row has four cells. */

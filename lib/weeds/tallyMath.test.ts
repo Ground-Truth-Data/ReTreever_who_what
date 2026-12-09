@@ -73,7 +73,7 @@ const org: ScoreTally = {
 	kind: "org",
 	rating: 73.9,
 	score: 64.4,
-	org: { projects: 22, mean: 64.4, claimed: null, planted: 16630, undisclosed: null, reviewed: false, ratio: null },
+	org: { projects: 22, mean: 64.4, claimed: null, planted: 16630, undisclosed: null, reviewed: false, ratio: null, claim: null },
 	place: { rank: 13, of: 46, group: "developer_ish", peers: Array.from({ length: 46 }, (_, i) => i * 2) },
 };
 
@@ -93,11 +93,11 @@ describe("the stack", () => {
 	it("holds six figures in the walk's order, every one filled from the start", () => {
 		const rows = stackRows(org, counts);
 		expect(rows.map((r) => r.key)).toEqual(keys);
-		for (const r of rows) expect(r.value).not.toBe("—");
+		for (const r of rows.filter((r) => r.key !== "claim")) expect(r.value).not.toBe("—");
 		const [possible, filled, share, claim, place, rating] = rows.map((r) => r.value);
 		expect([possible, filled, rating]).toEqual(["240", "96", "73.9"]);
 		expect(share).toMatch(/^40\.0\s?%$/);
-		expect(claim).toMatch(/1$/);
+		expect(claim).toBe("—");
 		expect(place).toMatch(/^13\D+46$/);
 	});
 
@@ -111,10 +111,10 @@ describe("the stack", () => {
 	});
 
 	it("multiplies by a reviewed claim only", () => {
-		expect(claimFactor(org)).toBe("× 1");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: false, ratio: 0.5 } })).toBe("× 1");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 0.42 } })).toBe("× 0.42");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 1.3 } })).toBe("× 1");
+		expect(claimFactor(org)).toBe("—");
+		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: false, ratio: 0.5, claim: null } })).toBe("—");
+		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 0.42, claim: null } })).toBe("× 0.42");
+		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 1.3, claim: null } })).toBe("× 1");
 	});
 });
 
