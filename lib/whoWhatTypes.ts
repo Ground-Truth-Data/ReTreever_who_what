@@ -96,7 +96,7 @@ export type WeedsAttribute = {
 export type WeedsAttributes = {
 	table: WeedsTable;
 	attributes: WeedsAttribute[];
-	platforms: { name: string; mark: number; page: string | null }[];
+	platforms: { name: string; id: string; mark: number; page: string | null }[];
 	projects?: WeedsProjectList;
 	/**
 	 * The Stakeholders tab only: who does what, capped. `orgs` are the tab's organizations, most complete first, each

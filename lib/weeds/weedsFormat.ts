@@ -155,8 +155,8 @@ export function filterRows(rows: WeedsRow[], columns: WeedsColumn[], query: stri
 	);
 }
 
-/** A project row carries its platform's name unseen: a pressed platform keeps the rows it supplied, none pressed keeps all. */
-export const suppliedBy = (rows: WeedsRow[], platform: string | null): WeedsRow[] => (platform === null ? rows : rows.filter((r) => r.platform === platform));
+/** A project row carries its platform's id unseen: a pressed platform keeps the rows it supplied, none pressed keeps all. */
+export const suppliedBy = (rows: WeedsRow[], platformId: string | null | undefined): WeedsRow[] => (platformId === null ? rows : rows.filter((r) => r.platformId === platformId));
 
 /** An attribute's value as the table draws it: its example by kind, with its unit; a dash when none is sent. */
 export function attributeText(a: Pick<WeedsAttribute, "example" | "kind" | "unit">): string {

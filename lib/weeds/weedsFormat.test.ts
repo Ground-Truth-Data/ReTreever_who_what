@@ -202,9 +202,9 @@ describe("the tally's counts", () => {
 });
 
 describe("suppliedBy", () => {
-	const rows = [{ projectKey: "a", platform: "One" }, { projectKey: "b", platform: "Two" }, { projectKey: "c", platform: "One" }];
+	const rows = [{ projectKey: "a", platformId: "o" }, { projectKey: "b", platformId: "t" }, { projectKey: "c", platformId: "o" }];
 	it("a pressed platform keeps the rows it supplied, and none pressed keeps all", () => {
-		expect(suppliedBy(rows, "One").map((r) => r.projectKey)).toEqual(["a", "c"]);
+		expect(suppliedBy(rows, "o").map((r) => r.projectKey)).toEqual(["a", "c"]);
 		expect(suppliedBy(rows, null)).toEqual(rows);
 	});
 });

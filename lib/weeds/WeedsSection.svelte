@@ -236,7 +236,9 @@ $effect(() => {
 const answer = $derived(answers[active]);
 // An org's Projects tab lists its projects; every other table is its attributes.
 const list = $derived(answer?.projects);
-const rows = $derived(list ? suppliedBy(filterRows(list.rows, list.columns, query), source) : []);
+// Undefined when the pressed name is no platform of this answer: no row matches it.
+const sourceId = $derived(source === null ? null : answer?.platforms.find((p) => p.name === source)?.id);
+const rows = $derived(list ? suppliedBy(filterRows(list.rows, list.columns, query), sourceId) : []);
 const attributes = $derived(answer ? filterAttributes(answer.attributes, attributeLabel, query) : []);
 const filledCount = $derived(answer ? answer.attributes.filter((a) => a.filled > 0).length : 0);
 // The scroll line walks the lit table's rows while the stage is pinned.
