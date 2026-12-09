@@ -48,15 +48,12 @@ let {
 	platforms,
 	attributes,
 	table,
-	still = false,
 	pressed = $bindable(null),
 }: {
 	platforms: WeedsAttributes["platforms"];
 	/** Every attribute of the tab, whatever the bar has narrowed the table to. */
 	attributes: WeedsAttribute[];
 	table: WeedsTable;
-	/** A tab that lists records, not attributes: nothing to count and nothing to press. */
-	still?: boolean;
 	/** The pressed platform's name; null when none is. */
 	pressed?: string | null;
 } = $props();
@@ -90,20 +87,16 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 		{#each platforms as p (p.name)}
 			{@const page = safeHref(p.page)}
 			<span class="chip-group" class:linked={page !== null}>
-				{#if still}
-					<span class="src-chip" data-platform={p.name}>{@render mark(p.mark)}{p.name}</span>
-				{:else}
-					<button
-						type="button"
-						class="src-chip"
-						data-platform={p.name}
-						aria-pressed={pressed === p.name}
-						onclick={() => (pressed = pressed === p.name ? null : p.name)}
-					>
-						{@render mark(p.mark)}{p.name}
-						<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(attributes.length) })}</small>
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="src-chip"
+					data-platform={p.name}
+					aria-pressed={pressed === p.name}
+					onclick={() => (pressed = pressed === p.name ? null : p.name)}
+				>
+					{@render mark(p.mark)}{p.name}
+					<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(attributes.length) })}</small>
+				</button>
 				{#if page}
 					<a class="src-open" href={page} target="_blank" rel="noopener" aria-label={m.ww_rating_weeds_source_open({ name: p.name })}>
 						<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5h5.5V8M9.2 2.8 2.8 9.2" /></svg>

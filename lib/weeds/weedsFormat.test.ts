@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY, attributeText, cellText, filterAttributes, filterRows, formatCell, formatMoney, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, symbolCount } from "./weedsFormat";
+import { EMPTY, attributeText, cellText, filterAttributes, filterRows, formatCell, formatMoney, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, suppliedBy, symbolCount } from "./weedsFormat";
 import type { WeedsAttribute, WeedsColumn } from "../whoWhatTypes";
 
 const lang = vi.hoisted(() => ({ locale: "en" }));
@@ -198,5 +198,13 @@ describe("the tally's counts", () => {
 		});
 		inLocale("es", () => expect(shortCount(226619).replace(/\s/g, " ")).toBe("226,6 mil"));
 		inLocale("pt-BR", () => expect(shortCount(226619).replace(/\s/g, " ")).toBe("226,6 mil"));
+	});
+});
+
+describe("suppliedBy", () => {
+	const rows = [{ projectKey: "a", platform: "One" }, { projectKey: "b", platform: "Two" }, { projectKey: "c", platform: "One" }];
+	it("a pressed platform keeps the rows it supplied, and none pressed keeps all", () => {
+		expect(suppliedBy(rows, "One").map((r) => r.projectKey)).toEqual(["a", "c"]);
+		expect(suppliedBy(rows, null)).toEqual(rows);
 	});
 });

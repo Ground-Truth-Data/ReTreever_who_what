@@ -12,7 +12,7 @@ import WeedsSources from "./WeedsSources.svelte";
 import WeedsProjects from "./WeedsProjects.svelte";
 import WeedsCount from "./WeedsCount.svelte";
 import WeedsTabs from "./WeedsTabs.svelte";
-import { filterAttributes, filterRows } from "./weedsFormat";
+import { filterAttributes, filterRows, suppliedBy } from "./weedsFormat";
 import { attributeLabel } from "./columnLabels";
 import { TABLE_LABELS } from "./tallyMath";
 import { m } from "$parent/src/lib/paraglide/messages";
@@ -236,7 +236,7 @@ $effect(() => {
 const answer = $derived(answers[active]);
 // An org's Projects tab lists its projects; every other table is its attributes.
 const list = $derived(answer?.projects);
-const rows = $derived(list ? filterRows(list.rows, list.columns, query) : []);
+const rows = $derived(list ? suppliedBy(filterRows(list.rows, list.columns, query), source) : []);
 const attributes = $derived(answer ? filterAttributes(answer.attributes, attributeLabel, query) : []);
 const filledCount = $derived(answer ? answer.attributes.filter((a) => a.filled > 0).length : 0);
 // The scroll line walks the lit table's rows while the stage is pinned.
@@ -298,7 +298,7 @@ function barKeydown(e: KeyboardEvent) {
 
 	<div id={PANEL_ID} class="panel" role="tabpanel" aria-labelledby="weeds-tab-{active}" aria-busy={!!loading[active]}>
 		{#if answer}
-			<WeedsSources platforms={answer.platforms} attributes={answer.attributes} table={active} still={!!list} bind:pressed={source} />
+			<WeedsSources platforms={answer.platforms} attributes={answer.attributes} table={active} bind:pressed={source} />
 			{#if list && list.rows.length === 0}
 				<div class="state">
 					<WeedsCount count={0} text={m.ww_rating_weeds_rows({ count: 0 })} />
@@ -308,7 +308,7 @@ function barKeydown(e: KeyboardEvent) {
 				<WeedsProjects columns={list.columns} {rows} filled={list.filled} {open} />
 				<div class="foot">
 					<p class="count" aria-live="polite">
-						{#if query}
+						{#if query || source !== null}
 							<WeedsCount count={rows.length} text={m.ww_rating_weeds_rows_filtered({ shown: rows.length, total: list.rows.length })} />
 						{:else if list.more}
 							<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows_capped({ count: list.rows.length })} />

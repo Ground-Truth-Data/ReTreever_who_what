@@ -34,7 +34,7 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
-function legend(more: { still?: boolean; platforms?: typeof platforms } = {}) {
+function legend(more: { platforms?: typeof platforms } = {}) {
 	const state = $state({ pressed: null as string | null, table: "land" as WeedsTable });
 	const target = document.createElement("div");
 	document.body.append(target);
@@ -43,7 +43,6 @@ function legend(more: { still?: boolean; platforms?: typeof platforms } = {}) {
 		props: {
 			platforms: more.platforms ?? platforms,
 			attributes,
-			still: more.still,
 			get table() {
 				return state.table;
 			},
@@ -86,12 +85,6 @@ describe("the legend's page links", () => {
 		expect(state.pressed).toBe("Arbor Atlas");
 	});
 
-	it("a tab that lists records, with no chip to press, still links the page", () => {
-		const { target } = legend({ still: true });
-		expect(target.querySelectorAll("a")).toHaveLength(1);
-		expect(target.querySelector("button")).toBeNull();
-	});
-
 	it("a page that is not http or https draws no link", () => {
 		const { target } = legend({ platforms: [{ name: "Arbor Atlas", mark: 0, page: "javascript:alert(1)" }] });
 		expect(target.querySelector("a")).toBeNull();
@@ -132,13 +125,6 @@ describe("the legend's chips", () => {
 		flushSync();
 		expect(state.pressed).toBeNull();
 		expect(pressed(chips)).toEqual(["false", "false"]);
-	});
-
-	it("a tab that lists records names its platforms and offers nothing to press", () => {
-		const { target, chips } = legend({ still: true });
-		expect(chips.map((c) => c.dataset.platform)).toEqual(["Arbor Atlas", "Rootbook"]);
-		expect(target.querySelectorAll("button")).toHaveLength(0);
-		expect(target.querySelectorAll("small")).toHaveLength(0);
 	});
 
 	it("an answer with no platform shows no legend", () => {
