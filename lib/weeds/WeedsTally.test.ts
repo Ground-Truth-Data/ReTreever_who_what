@@ -1,6 +1,8 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
 import WeedsTally from "./WeedsTally.svelte";
+import { peersOf } from "./tallyMath";
+import { m } from "$parent/src/lib/paraglide/messages";
 import type { ScoreTally } from "../whoWhatTypes";
 
 const org: ScoreTally = {
@@ -73,5 +75,21 @@ describe("the tally card", () => {
 		const html = draw({ name: "Plant for the Planet" });
 		expect(card(html).match(/<button/g)).toHaveLength(2);
 		expect(html.match(/class="export/g)).toHaveLength(2);
+	});
+
+	it("ends with the peers line and the public scoring code, whether or not there is a trace page", () => {
+		for (const traceHref of [undefined, "/who/a-a/score"]) {
+			const html = draw({ traceHref });
+			const foot = html.slice(html.indexOf('class="trace-end'));
+			expect(foot).toContain(m.ww_rating_hero_ranked({ count: "7", peers: peersOf("marketplace_ish") }));
+			expect(foot).toMatch(/<a[^>]*href="https:\/\/github\.com\/Ground-Truth-Data\/ReTreever_ratings"[^>]*target="_blank"/);
+			expect(card(html)).not.toContain("github.com");
+		}
+	});
+
+	it("draws the mark with one dimension set and the other auto, so it keeps its aspect", () => {
+		const html = draw();
+		expect(html).toContain('viewBox="0 0 16 16"');
+		expect(html).not.toMatch(/<svg[^>]*\swidth=/);
 	});
 });

@@ -4,6 +4,7 @@
 // paint; only the line for the table in hand counts up, and the card takes its
 // finished colour on the last table. Never a control.
 import RatingNumber from "../rating/RatingNumber.svelte";
+import GithubMark from "./GithubMark.svelte";
 import {
 	TABLE_LABELS,
 	lineValue,
@@ -44,6 +45,7 @@ let {
 } = $props();
 
 const COUNT_MS = 750;
+const SCORING_CODE = "https://github.com/Ground-Truth-Data/ReTreever_ratings";
 
 // An org's score was not broken down when it averaged nothing.
 const brokenDown = $derived(tally.kind === "project" || (tally.org?.projects ?? 0) > 0);
@@ -180,7 +182,13 @@ const status = $derived.by(() => {
 	</div>
 {/snippet}
 
-{#if traceHref}<p class="trace-end"><a href={traceHref}>{m.ww_rating_trace_link()}</a></p>{/if}
+<div class="trace-end">
+	{#if place}<p class="ranked">{place.ranked}</p>{/if}
+	<p class="links">
+		{#if traceHref}<a href={traceHref}>{m.ww_rating_trace_link()}</a>{/if}
+		<a class="code" href={SCORING_CODE} target="_blank" rel="noopener noreferrer"><GithubMark />{m.ww_rating_scoring_code()}</a>
+	</p>
+</div>
 
 <style>
 	.sr {
@@ -486,17 +494,40 @@ const status = $derived.by(() => {
 		transition: color 500ms ease;
 	}
 
-	/* The way down to the score's parts, once the last table is behind the reader. */
+	/* The foot of the tally: what the number is ranked among, the way down to its parts, and the public scoring code. */
 	.trace-end {
 		position: relative;
 		z-index: 6;
-		margin: 0;
+		display: grid;
+		justify-items: center;
+		gap: 12px;
 		padding: 28px 16px 36px;
-		text-align: center;
 		font-family: var(--rt-font-web);
+		text-align: center;
 	}
 
-	.trace-end a {
+	.trace-end p {
+		margin: 0;
+	}
+
+	.ranked {
+		color: var(--rtvr-on-dark);
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 12px 24px;
+	}
+
+	.links a {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 		color: var(--color-gold-bar);
 		font-size: 16px;
 		font-weight: 700;
@@ -505,7 +536,7 @@ const status = $derived.by(() => {
 		text-underline-offset: 3px;
 	}
 
-	.trace-end a:focus-visible {
+	.links a:focus-visible {
 		outline: 2px solid var(--color-gold-bar);
 		outline-offset: 3px;
 	}

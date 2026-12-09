@@ -296,6 +296,7 @@
 	"ww_rating_trace_how": "How we work this out",
 	"ww_rating_trace_method": "Read the whole method",
 	"ww_rating_trace_link": "How is this worked out?",
+	"ww_rating_scoring_code": "Scoring code",
 	"ww_rating_trace_meta_title": "How {name}'s rating was built",
 	"ww_rating_trace_meta_description": "{name}'s data transparency rating walked down to its parts, step by step, from the published score run.",
 	"ww_rating_trace_place": "Place {rank} of {count}",

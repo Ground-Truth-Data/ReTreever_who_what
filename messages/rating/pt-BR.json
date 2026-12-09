@@ -296,6 +296,7 @@
 	"ww_rating_trace_how": "Como calculamos",
 	"ww_rating_trace_method": "Leia o método completo",
 	"ww_rating_trace_link": "Como isso é calculado?",
+	"ww_rating_scoring_code": "Código da pontuação",
 	"ww_rating_trace_meta_title": "Como a classificação de {name} foi construída",
 	"ww_rating_trace_meta_description": "A classificação de transparência de dados de {name}, detalhada passo a passo a partir da rodada de pontuação publicada.",
 	"ww_rating_trace_place": "Posição {rank} de {count}",

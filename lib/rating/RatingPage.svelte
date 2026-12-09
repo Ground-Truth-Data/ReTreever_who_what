@@ -25,7 +25,7 @@ import SearchBar from "../search/SearchBar.svelte";
 import SearchDropdown from "../search/SearchDropdown.svelte";
 import WeedsSection from "../weeds/WeedsSection.svelte";
 import WeedsTally from "../weeds/WeedsTally.svelte";
-import { attributeCounts, placeLine } from "../weeds/tallyMath";
+import { attributeCounts } from "../weeds/tallyMath";
 import RatingFeedback from "./RatingFeedback.svelte";
 import RatingGround from "./RatingGround.svelte";
 import type { SearchResult } from "./resultLoad";
@@ -232,9 +232,6 @@ const localized = (href: string | undefined) => (href ? localizeHref(href) : und
 
 // The tally's link: the page that walks this score down to its parts.
 const scoreHref = $derived(record ? localized(tab === "orgs" ? routes.whoOrgScore?.(record.key) : routes.whatProjectScore?.(record.key)) : undefined);
-
-// Under the number: the group the rating places it in, so the number is read as a place and not a mark.
-const ranked = $derived(tally ? (placeLine(tally)?.ranked ?? null) : null);
 
 const hrefOf = (item: SearchListItem) =>
 	localized(tab === "orgs" ? routes.whoOrg?.(item.key) : routes.whatProject?.(item.key));
@@ -504,12 +501,6 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 								<RatingNumber text={heroScore(record.rating)} outOf={100} label={numberLabel(record.rating)} />
 							</div>
 						</div>
-						<!-- Its own line, held from first paint like the measure's slot, so neither a long figure nor the sticker's arrival moves it. -->
-						<div class="score-link-row">
-							{#if ranked}
-								<p class="score-among" class:revealed={periodIn}>{ranked}</p>
-							{/if}
-						</div>
 						<!-- Held from first paint: the measure is a second request, and its arrival must move nothing. -->
 						<div class="measure-slot">
 							{#if tally?.measure}
@@ -522,7 +513,6 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 					<div class="ghost" aria-hidden="true">
 						<div class="name"><span class="name-text">{heldName || "\u00a0"}</span></div>
 						<div class="number"><RatingNumber text="00" outOf={100} /></div>
-						<div class="score-link-row"></div>
 						<div class="measure-slot"></div>
 					</div>
 				{/if}
@@ -803,44 +793,6 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 		text-decoration: underline;
 		text-decoration-color: var(--color-gold-bar);
 		text-underline-offset: 4px;
-	}
-
-	/* Under the number, over the sky: a line of its own whose height is held
-	   whether or not the line has arrived, so nothing under it moves. */
-	.score-link-row {
-		height: 1.3em;
-		font-size: clamp(14px, 1.2vw, 17px);
-		line-height: 1.3;
-		max-width: 100%;
-	}
-
-	.score-among {
-		display: block;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		font-family: var(--rt-font-web);
-		font-weight: 700;
-		margin: 0;
-		color: var(--rt-gold-ink);
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			opacity 260ms ease-out,
-			visibility 0s linear 260ms;
-	}
-
-	.score-among.revealed {
-		opacity: 1;
-		visibility: visible;
-		transition-delay: 0s;
-	}
-
-	@media (scripting: none) {
-		.score-among {
-			opacity: 1;
-			visibility: visible;
-		}
 	}
 
 	/* The slot's box is the hidden number's; the ghost lies over it and adds no
@@ -1244,8 +1196,7 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 		}
 
 		.idline,
-		.measure-slot,
-		.score-link-row {
+		.measure-slot {
 			flex-basis: 100%;
 		}
 
