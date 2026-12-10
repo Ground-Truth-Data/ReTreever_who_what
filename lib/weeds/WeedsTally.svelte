@@ -123,7 +123,11 @@ const stripLine = $derived(
 const walk = $derived.by(() => {
 	const v = Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<StackKey, string>;
 	const attributes = v.possible === "—" ? "—" : `${v.filled} / ${v.possible}`;
-	return [attributes, v.share, v.claim, v.place, v.rating].filter((x) => x !== "—").join(" → ");
+	// Each figure holds together, so the line breaks only after an arrow.
+	return [attributes, v.share, v.claim, v.place, v.rating]
+		.filter((x) => x !== "—")
+		.map((x) => x.replaceAll(" ", "\u00a0"))
+		.join("\u00a0→ ");
 });
 
 const status = $derived.by(() => {
@@ -327,10 +331,8 @@ const status = $derived.by(() => {
 
 	.stack .label {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 		font-size: 13px;
+		line-height: 1.2;
 		color: var(--rtvr-on-dark);
 	}
 
@@ -497,7 +499,7 @@ const status = $derived.by(() => {
 
 	.strip .export {
 		grid-column: 3;
-		grid-row: 1 / 3;
+		grid-row: 1;
 		gap: 4px;
 	}
 
@@ -506,7 +508,7 @@ const status = $derived.by(() => {
 		padding: 4px 8px;
 	}
 
-	/* The phone strip: the rating, the table in hand, and the walk to the rating on one line. */
+	/* The phone strip: the rating, the table in hand, and the walk to the rating. */
 	.strip {
 		--tally-mark: var(--color-gold-shard);
 		left: 0;
@@ -536,19 +538,18 @@ const status = $derived.by(() => {
 		visibility: hidden;
 	}
 
-	.what,
-	.walk {
+	.what {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	.what {
 		color: var(--rtvr-on-dark);
 	}
 
+	/* Under the buttons too, and on a second line when the walk is longer than the phone is wide. */
 	.walk {
+		grid-column: 2 / 4;
+		min-width: 0;
 		font-weight: 700;
 		color: var(--tally-mark);
 		transition: color 500ms ease;
