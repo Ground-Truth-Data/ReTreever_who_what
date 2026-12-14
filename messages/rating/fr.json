@@ -326,7 +326,7 @@
 	"ww_rating_trace_projects_one": "Le score de son unique projet.",
 	"ww_rating_trace_nothing_taken_off": "Rien de ce qu’elle déclare n’a encore été vérifié, donc rien n’est retiré.",
 	"ww_rating_trace_project_rank_label": "Classé parmi tous les projets",
-	"ww_rating_trace_project_rank": "Son score dépasse celui de {percent} % des {count} projets que nous notons.",
+	"ww_rating_trace_project_rank": "Son score égale ou dépasse celui de {percent} % des {count} projets que nous notons.",
 	"ww_rating_trace_points_label": "Son score",
 	"ww_rating_trace_points": "Ses données remplissent {scored} des {available} points possibles.",
 	"ww_rating_trace_projects_label_one": "Construit à partir de son unique projet",

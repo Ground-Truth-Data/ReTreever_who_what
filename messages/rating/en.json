@@ -326,7 +326,7 @@
 	"ww_rating_trace_projects_one": "The score of its one project.",
 	"ww_rating_trace_nothing_taken_off": "Nothing it claims has been reviewed yet, so nothing is taken off.",
 	"ww_rating_trace_project_rank_label": "Ranked among all projects",
-	"ww_rating_trace_project_rank": "It scores higher than {percent}% of the {count} projects we rate.",
+	"ww_rating_trace_project_rank": "It scores as high as or higher than {percent}% of the {count} projects we rate.",
 	"ww_rating_trace_points_label": "Its score",
 	"ww_rating_trace_points": "Its records fill {scored} of the {available} points they could earn.",
 	"ww_rating_trace_projects_label_one": "Built from its one project",

@@ -19,7 +19,8 @@ const count = (n: number) => n.toLocaleString(getLocale());
 const oneDecimal = (n: number) => n.toFixed(1);
 // A ratio to two places, but a whole one as "1.0".
 const ratioText = (n: number) => (n === 1 ? "1.0" : n.toFixed(2));
-const whole = (n: number) => Math.round(n).toLocaleString(getLocale());
+// Rounded down: a percent that rounds up to 100 claims no one scores higher.
+const percentDown = (n: number) => Math.floor(n).toLocaleString(getLocale());
 const method = (s: Parameters<NonNullable<TraceRoutes["method"]>>[0]) => routes.method?.(s);
 
 const runDate = $derived(
@@ -114,7 +115,7 @@ const TILTS = [-1.1, 0.8, -0.6, 1];
 							icon="trophy"
 							label={trace.group === "all" ? m.ww_rating_trace_rank_label_all() : m.ww_rating_trace_rank_label({ peers: peersOf(trace.group) })}
 							sentence={trace.rankOf !== null
-								? m.ww_rating_trace_rank_org({ percent: whole(rating), count: count(trace.rankOf), peers: peersOf(trace.group) })
+								? m.ww_rating_trace_rank_org({ percent: percentDown(rating), count: count(trace.rankOf), peers: peersOf(trace.group) })
 								: null}
 							note={trace.group === "all" ? m.ww_rating_trace_rank_all_note() : null}
 							howHref={method("rating")}
@@ -174,7 +175,7 @@ const TILTS = [-1.1, 0.8, -0.6, 1];
 						<TraceStop
 							icon="trophy"
 							label={m.ww_rating_trace_project_rank_label()}
-							sentence={trace.rankOf !== null ? m.ww_rating_trace_project_rank({ percent: whole(rating), count: count(trace.rankOf) }) : null}
+							sentence={trace.rankOf !== null ? m.ww_rating_trace_project_rank({ percent: percentDown(rating), count: count(trace.rankOf) }) : null}
 							howHref={method("rating")}
 							arrived={at(0)}
 							tilt={TILTS[0]}

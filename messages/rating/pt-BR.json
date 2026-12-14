@@ -326,7 +326,7 @@
 	"ww_rating_trace_projects_one": "A pontuação de seu único projeto.",
 	"ww_rating_trace_nothing_taken_off": "Nada do que ela declara foi revisado ainda, então nada é descontado.",
 	"ww_rating_trace_project_rank_label": "Ranqueado entre todos os projetos",
-	"ww_rating_trace_project_rank": "Sua pontuação é maior que a de {percent}% dos {count} projetos que classificamos.",
+	"ww_rating_trace_project_rank": "Sua pontuação é igual ou maior que a de {percent}% dos {count} projetos que classificamos.",
 	"ww_rating_trace_points_label": "Sua pontuação",
 	"ww_rating_trace_points": "Seus registros preenchem {scored} dos {available} pontos possíveis.",
 	"ww_rating_trace_projects_label_one": "Construída a partir de seu único projeto",
