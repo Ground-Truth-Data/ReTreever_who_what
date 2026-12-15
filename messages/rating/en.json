@@ -80,6 +80,7 @@
 	"ww_rating_weeds_show_label": "Which attributes to show",
 	"ww_rating_weeds_key_label": "What the cells mean",
 	"ww_rating_weeds_nothing_missing": "Nothing missing in this layer.",
+	"ww_rating_weeds_nothing_published": "Nothing published: {names}",
 	"ww_rating_weeds_hint": "Dig into a layer to see what was published.",
 	"ww_rating_weeds_col_published": "What was published",
 	"ww_rating_weeds_not_published": "Not published",

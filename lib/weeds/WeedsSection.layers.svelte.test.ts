@@ -30,9 +30,17 @@ const RECORD: Record<WeedsTable, string> = {
 	stakeholders: "StakeholderTable",
 	sources: "SourceTable",
 };
+const MORE = ["four", "five", "six", "seven"];
+// Seven attributes a layer keeps its cells; `shape` lets a test give one layer another list.
+let shape: Partial<Record<WeedsTable, WeedsAttribute[]>> = {};
 const answerFor = (table: WeedsTable): WeedsAttributes => ({
 	table,
-	attributes: [attr(`${RECORD[table]}.one`, 2, 10, ["Arbor Atlas"], table === "crop" || table === "planting" ? "price 5" : "a value"), attr(`${RECORD[table]}.two`, 1, 4, ["Rootbook"]), attr(`${RECORD[table]}.three`, 0, 0)],
+	attributes: shape[table] ?? [
+		attr(`${RECORD[table]}.one`, 2, 10, ["Arbor Atlas"], table === "crop" || table === "planting" ? "price 5" : "a value"),
+		attr(`${RECORD[table]}.two`, 1, 4, ["Rootbook"]),
+		attr(`${RECORD[table]}.three`, 0, 0),
+		...MORE.map((n) => attr(`${RECORD[table]}.${n}`, 1, 4)),
+	],
 	platforms,
 	...(table === "projects"
 		? {
@@ -60,6 +68,7 @@ let asked: string[] = [];
 beforeEach(() => {
 	Object.defineProperty(HTMLTableSectionElement.prototype, "rows", { configurable: true, get() { return (this as HTMLElement).querySelectorAll("tr"); } });
 	asked = [];
+	shape = {};
 	vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 	vi.stubGlobal("scrollTo", () => {});
 	vi.stubGlobal("fetch", async (url: string) => {
@@ -109,7 +118,7 @@ describe("the seven layers", () => {
 		await mountSection();
 		expect([...document.querySelectorAll(".layer")].map((l) => (l as HTMLElement).dataset.table)).toEqual([...WEEDS_TABLES]);
 		for (const t of WEEDS_TABLES) {
-			expect(cells(t)).toHaveLength(3);
+			expect(cells(t)).toHaveLength(7);
 			expect(head(t).getAttribute("aria-expanded")).toBe("false");
 		}
 		expect(document.querySelector("table")).toBeNull();
@@ -117,9 +126,58 @@ describe("the seven layers", () => {
 
 	it("tells a cell's state in its accessible name, three different ways", async () => {
 		await mountSection();
-		const names = cells("land").map((c) => c.getAttribute("aria-label"));
+		const names = cells("land").slice(0, 3).map((c) => c.getAttribute("aria-label"));
 		expect(new Set(names).size).toBe(3);
-		expect(cells("land").map((c) => c.className.split(" ").filter((k) => ["published", "partial", "missing"].includes(k)).join())).toEqual(["published", "partial", "missing"]);
+		expect(cells("land").slice(0, 3).map((c) => c.className.split(" ").filter((k) => ["published", "partial", "missing"].includes(k)).join())).toEqual(["published", "partial", "missing"]);
+	});
+});
+
+describe("a shut layer by its size", () => {
+	const six = (table: WeedsTable, published: number) =>
+		["a", "b", "c", "d", "e", "f"].map((n, i) => attr(`${RECORD[table]}.${n}`, i < published ? 1 : 0, i < published ? 4 : 0));
+	const input = () => document.querySelector<HTMLInputElement>(".bar-input") as HTMLInputElement;
+	const none = (table: WeedsTable) => layer(table).querySelector(".none");
+
+	it("an empty layer shows one line and no cells", async () => {
+		shape = { polymorphic: six("polymorphic", 0) };
+		await mountSection();
+		expect(cells("polymorphic")).toHaveLength(0);
+		expect(layer("polymorphic").querySelector("table")).toBeNull();
+		expect(none("polymorphic")).not.toBeNull();
+		expect(none("land")).toBeNull();
+	});
+
+	it("a layer of six with one published shows its rows and no cells, and opening keeps them", async () => {
+		shape = { projects: six("projects", 1) };
+		await mountSection();
+		expect(cells("projects")).toHaveLength(0);
+		expect(layer("projects").querySelectorAll(".rows tbody tr")).toHaveLength(6);
+		click(head("projects"));
+		expect(layer("projects").querySelectorAll(".rows tbody tr")).toHaveLength(6);
+		expect(layer("projects").querySelector(".weeds-table")).not.toBeNull();
+	});
+
+	it("a layer of seven keeps its cells", async () => {
+		await mountSection();
+		expect(cells("sources")).toHaveLength(7);
+		expect(layer("sources").querySelector("table")).toBeNull();
+	});
+
+	it("the filter narrows the rows of a small shut layer", async () => {
+		shape = { crop: six("crop", 6).map((a, i) => ({ ...a, example: i === 0 ? "price 5" : "a value" })) };
+		await mountSection();
+		input().value = "price";
+		input().dispatchEvent(new Event("input", { bubbles: true }));
+		flushSync();
+		expect(layer("crop").hidden).toBe(false);
+		expect(layer("crop").querySelectorAll(".rows tbody tr")).toHaveLength(1);
+	});
+
+	it("a cell-less small layer still lights the row a click names once opened", async () => {
+		shape = { projects: six("projects", 6) };
+		await mountSection();
+		click(head("projects"));
+		expect(layer("projects").querySelectorAll(".rows tbody tr")).toHaveLength(6);
 	});
 });
 
@@ -130,20 +188,20 @@ describe("a layer's header", () => {
 		click(head("sources"));
 		for (const t of ["crop", "sources"] as const) {
 			expect(head(t).getAttribute("aria-expanded")).toBe("true");
-			expect(layer(t).querySelectorAll(".rows tbody tr")).toHaveLength(3);
+			expect(layer(t).querySelectorAll(".rows tbody tr")).toHaveLength(7);
 			expect(cells(t)).toHaveLength(0);
 		}
 		expect(head("land").getAttribute("aria-expanded")).toBe("false");
 		click(head("crop"));
 		expect(head("crop").getAttribute("aria-expanded")).toBe("false");
-		expect(cells("crop")).toHaveLength(3);
+		expect(cells("crop")).toHaveLength(7);
 	});
 
 	it("a tab click opens its layer too", async () => {
 		await mountSection();
 		click(document.querySelector("#weeds-tab-land") as Element);
 		await until(() => head("land").getAttribute("aria-expanded") === "true");
-		expect(layer("land").querySelectorAll(".rows tbody tr")).toHaveLength(3);
+		expect(layer("land").querySelectorAll(".rows tbody tr")).toHaveLength(7);
 	});
 });
 
@@ -179,7 +237,7 @@ describe("the All and Missing switch", () => {
 		await mountSection();
 		await until(() => switchButtons().length === 2);
 		const [all, missing] = switchButtons();
-		expect(all.textContent).toContain("21");
+		expect(all.textContent).toContain("49");
 		expect(missing.textContent).toContain("7");
 	});
 
@@ -192,7 +250,7 @@ describe("the All and Missing switch", () => {
 			expect(cells(t)[0].classList.contains("missing")).toBe(true);
 		}
 		click(switchButtons()[0]);
-		expect(cells("crop")).toHaveLength(3);
+		expect(cells("crop")).toHaveLength(7);
 	});
 });
 
@@ -201,7 +259,7 @@ describe("the Data from chips", () => {
 		await mountSection();
 		const chip = document.querySelector<HTMLButtonElement>('button[data-platform="Arbor Atlas"]') as HTMLButtonElement;
 		click(chip);
-		const dimmed = () => cells("land").map((c) => c.classList.contains("dim"));
+		const dimmed = () => cells("land").slice(0, 3).map((c) => c.classList.contains("dim"));
 		expect(dimmed()).toEqual([false, true, true]);
 		click(chip);
 		expect(dimmed()).toEqual([false, false, false]);
@@ -234,7 +292,7 @@ describe("the filter over every layer", () => {
 		type("price");
 		expect(standing()).toEqual(["crop", "planting"]);
 		expect(status()).toContain("2");
-		expect(status()).toContain("21");
+		expect(status()).toContain("49");
 		expect(status()).toContain("price");
 	});
 
@@ -292,7 +350,7 @@ describe("the filter over every layer", () => {
 		type("unit");
 		expect(standing().length).toBe(7);
 		expect(status()).toMatch(/\b7\b.*\b7\b/);
-		expect(status()).not.toContain("21");
+		expect(status()).not.toContain("49");
 	});
 
 	it("Close all layers shuts every open layer and appears only while one is open", async () => {

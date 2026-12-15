@@ -80,6 +80,7 @@
 	"ww_rating_weeds_show_label": "Quais atributos mostrar",
 	"ww_rating_weeds_key_label": "O que as células significam",
 	"ww_rating_weeds_nothing_missing": "Nada ausente nesta camada.",
+	"ww_rating_weeds_nothing_published": "Nada publicado: {names}",
 	"ww_rating_weeds_hint": "Cave uma camada para ver o que foi publicado.",
 	"ww_rating_weeds_col_published": "O que foi publicado",
 	"ww_rating_weeds_not_published": "Não publicado",

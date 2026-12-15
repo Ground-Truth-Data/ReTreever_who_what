@@ -47,6 +47,9 @@ export function layerTotals(attributes: Pick<WeedsAttribute, "filled" | "pointsA
 	};
 }
 
+/** A layer with this many attributes or fewer shows its rows while shut. */
+export const SMALL_LAYER = 6;
+
 /** How many attributes no record fills. */
 export const missingIn = (attributes: Pick<WeedsAttribute, "filled">[]) => attributes.filter((a) => a.filled === 0).length;
 

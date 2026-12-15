@@ -80,6 +80,7 @@
 	"ww_rating_weeds_show_label": "Quels attributs afficher",
 	"ww_rating_weeds_key_label": "Ce que signifient les cases",
 	"ww_rating_weeds_nothing_missing": "Rien n'est absent dans cette couche.",
+	"ww_rating_weeds_nothing_published": "Rien de publié : {names}",
 	"ww_rating_weeds_hint": "Creusez une couche pour voir ce qui a été publié.",
 	"ww_rating_weeds_col_published": "Ce qui a été publié",
 	"ww_rating_weeds_not_published": "Non publié",

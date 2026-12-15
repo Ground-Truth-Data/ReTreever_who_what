@@ -80,6 +80,7 @@
 	"ww_rating_weeds_show_label": "Qué atributos mostrar",
 	"ww_rating_weeds_key_label": "Qué significan las celdas",
 	"ww_rating_weeds_nothing_missing": "No falta nada en esta capa.",
+	"ww_rating_weeds_nothing_published": "Nada publicado: {names}",
 	"ww_rating_weeds_hint": "Excava una capa para ver qué se publicó.",
 	"ww_rating_weeds_col_published": "Lo que se publicó",
 	"ww_rating_weeds_not_published": "No publicado",

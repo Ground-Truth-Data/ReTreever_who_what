@@ -1,10 +1,10 @@
 <script lang="ts">
 // One soil layer: a header that opens it, and under it either one cell per
-// attribute or, open, the rows with everything the layer holds besides.
+// attribute (a quiet line when nothing is published, the rows when it is small) or, open, the rows with everything the layer holds besides.
 import shovelUrl from "../assets/pub-Rtvr/rating/shovel-highballer.webp";
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
-import { cellName, cellState, earnedShare, layerTotals } from "./weedsLayers";
+import { cellName, cellState, earnedShare, layerTotals, SMALL_LAYER } from "./weedsLayers";
 import { EMPTY, fullCount } from "./weedsFormat";
 import { TABLE_LABELS } from "./tallyMath";
 import WeedsTable from "./WeedsTable.svelte";
@@ -86,6 +86,10 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 					{#if shown.length > 0}<WeedsTable attributes={shown} caption={name} {lit} {only} />{/if}
 					{#if withExtras}<WeedsExtras {answer} {rows} {whoOrg} {whereLand} {onopenproject} />{/if}
 				</div>
+			{:else if shown.length > 0 && totals && totals.filled === 0}
+				<p class="none">{m.ww_rating_weeds_nothing_published({ names: shown.map((a) => attributeLabel(a)).join(", ") })}</p>
+			{:else if shown.length > 0 && answer.attributes.length <= SMALL_LAYER}
+				<div class="detail"><WeedsTable attributes={shown} caption={name} {lit} {only} /></div>
 			{:else if shown.length > 0}
 				<div class="cells">
 					{#each shown as a (a.field)}
@@ -300,6 +304,7 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 	}
 
 	.empty,
+	.none,
 	.note {
 		margin: 0;
 		padding: 0 18px 16px 14px;
