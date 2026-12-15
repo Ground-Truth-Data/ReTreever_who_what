@@ -269,19 +269,14 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 
 		.src-chip {
 			gap: 6px;
+			min-height: 44px;
 			padding: 3px 9px 3px 8px;
 			font-size: 13px;
 		}
 
-		button.src-chip::before,
-		.src-open::before {
-			content: "";
-			position: absolute;
-			inset: -7px 0;
-		}
-
 		.src-open {
-			width: 40px;
+			width: 44px;
+			min-height: 44px;
 		}
 
 		button.src-chip:focus-visible {

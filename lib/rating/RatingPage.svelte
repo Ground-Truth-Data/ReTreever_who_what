@@ -89,6 +89,8 @@ let litIndex = $state(0);
 let weedsAnswers = $state<Partial<Record<WeedsTable, WeedsAttributes>>>({});
 const counts = $derived(attributeCounts(weedsAnswers));
 let tallyVisible = $state(false);
+// The window is too short to pin the whole card: it rides with the page beside the layers instead.
+let ledgerRides = $state(false);
 let undergroundEl = $state<HTMLElement | null>(null);
 $effect(() => {
 	const el = undergroundEl;
@@ -183,7 +185,16 @@ $effect(() => {
 			const top = nav + 12;
 			const headBottom = page.querySelector<HTMLElement>(".weeds-head")?.getBoundingClientRect().bottom ?? 0;
 			page.style.setProperty("--ledger-top", `${Math.round(top)}px`);
-			ledger.style.translate = `0 ${Math.round(Math.max(0, headBottom + 24 - top))}px`;
+			ledgerRides = ledger.scrollHeight + top + 16 > window.innerHeight;
+			const lean = page.querySelector<HTMLElement>(".weeds-lean");
+			if (ledgerRides && lean && ledger.offsetParent) {
+				const from = ledger.offsetParent.getBoundingClientRect().top + window.scrollY;
+				ledger.style.top = `${Math.round(lean.getBoundingClientRect().top + window.scrollY - from + 12)}px`;
+				ledger.style.translate = "";
+			} else {
+				ledger.style.top = "";
+				ledger.style.translate = `0 ${Math.round(Math.max(0, headBottom + 24 - top))}px`;
+			}
 		}
 		following = !travels && shown && number !== null && number.getBoundingClientRect().bottom <= nav;
 		const followerTop = Math.min(nav + 12, bandTop() - body + run);
@@ -547,7 +558,7 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 	{#if weedsHref}
 		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} whereLand={routes.whereLand} />
 		{#if tally}
-			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} traceHref={scoreHref} name={record?.name} {counts} />
+			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} rides={ledgerRides} traceHref={scoreHref} name={record?.name} {counts} />
 		{/if}
 	{:else}
 		{@render lockup()}

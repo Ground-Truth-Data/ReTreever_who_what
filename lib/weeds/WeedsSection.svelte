@@ -4,6 +4,7 @@
 // rows. The tab strip and the dig line dock under the nav and follow the
 // reader; the scroll never changes what is shown, only where the reader is.
 import { tick, type Snippet } from "svelte";
+import handUrl from "$gc/assets/hand_shovel_cursor.webp";
 import WeedsBarArt from "../assets/svg/rating/Rating_page_weeds_search_bar.svg?raw";
 import WeedsBarPhoneArt from "../assets/svg/rating/Rating_page_weeds_search_bar_phone.svg?raw";
 import WeedsLayer from "./WeedsLayer.svelte";
@@ -151,6 +152,7 @@ const chrome = () => {
 // Where a docked layer's head lands: under the nav and the strip.
 const dockTop = () => chrome() + navH;
 const layerEl = (table: WeedsTableName) => rootEl?.querySelector<HTMLElement>(`#layer-${table}`) ?? null;
+const headEl = (table: WeedsTableName) => layerEl(table)?.querySelector<HTMLElement>(".head") ?? null;
 const rowEl = (mark: Mark) => layerEl(mark.table)?.querySelector<HTMLElement>(`tr[data-field="${CSS.escape(mark.field)}"]`) ?? null;
 
 function goTo(el: HTMLElement, offset: number) {
@@ -263,6 +265,7 @@ async function toggle(table: WeedsTableName) {
 	}
 	picked = null;
 	await tick();
+	headEl(table)?.focus({ preventScroll: true });
 	const el = layerEl(table);
 	// A closed layer whose head the strip now covers comes back into view.
 	if (wasOpen && el && el.getBoundingClientRect().top < dockTop()) goTo(el, dockTop() + 10);
@@ -277,6 +280,7 @@ async function pick(table: WeedsTableName) {
 	await tick();
 	const el = layerEl(table);
 	if (el) goTo(el, dockTop() + 10);
+	headEl(table)?.focus({ preventScroll: true });
 	read();
 }
 
@@ -323,11 +327,13 @@ function closeAll() {
 	});
 }
 
-/** The bar's button: scroll to the first layer that holds a match. */
-function toFirstMatch() {
+/** The bar's button and the skip link: the first layer that holds a match; focus goes with the scroll only for the link. */
+function toFirstLayer(focus: boolean) {
 	const first = WEEDS_TABLES.find((t) => !gone(t));
 	const el = first ? layerEl(first) : null;
-	if (el) goTo(el, dockTop() + 10);
+	if (!el || !first) return;
+	goTo(el, dockTop() + 10);
+	if (focus) headEl(first)?.focus({ preventScroll: true });
 }
 
 const progress = $derived(Math.min(WEEDS_TABLES.length - 1, at + part));
@@ -340,6 +346,14 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 	{/if}
 	<div class="weeds-lean">
 		<section class="weeds-stage" aria-label={m.ww_rating_weeds()} style:--dock-top="calc(var(--host-chrome, 5rem) + {navH}px)">
+			<a
+				class="skip"
+				href="#weeds-layers"
+				onclick={(e) => {
+					e.preventDefault();
+					toFirstLayer(true);
+				}}>{m.ww_rating_weeds_skip()}</a
+			>
 			<nav class="nav" aria-label={m.ww_rating_weeds()} bind:this={navEl} bind:clientHeight={navH}>
 				<WeedsTabs active={WEEDS_TABLES[at]} onselect={pick} {progress} {fresh} off={(t) => gone(t)} />
 			</nav>
@@ -349,7 +363,7 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 				role="search"
 				onsubmit={(e) => {
 					e.preventDefault();
-					toFirstMatch();
+					toFirstLayer(false);
 				}}
 			>
 				<div class="bar-art wide" aria-hidden="true">
@@ -407,10 +421,10 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 			{/if}
 
 			{#if !everOpened && !filtering}
-				<p class="hint">{m.ww_rating_weeds_hint()}</p>
+				<p class="hint"><img src={handUrl} alt="" draggable="false" />{m.ww_rating_weeds_hint()}</p>
 			{/if}
 
-			<div class="layers">
+			<div class="layers" id="weeds-layers">
 				{#each WEEDS_TABLES as table (table)}
 					{@const shown = shownIn(table)}
 					<WeedsLayer
@@ -599,9 +613,37 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 	}
 
 	.hint {
-		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: -2px 0 0 6px;
 		font-size: 14px;
 		color: var(--rtvr-on-dark);
+	}
+
+	.hint img {
+		height: 52px;
+		width: auto;
+	}
+
+	/* Off the page until a keyboard reaches it, then docked under the nav. */
+	.skip {
+		position: fixed;
+		left: 16px;
+		top: -80px;
+		z-index: 30;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 14px;
+		border-radius: 3px;
+		background: var(--color-gold-shard);
+		color: var(--rtvr-ink);
+		font: 600 14px var(--rt-font-web);
+	}
+
+	.skip:focus {
+		top: calc(var(--host-chrome, 5rem) + 8px);
 	}
 
 	.layers {
@@ -610,11 +652,23 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 		min-width: 0;
 	}
 
+	@media (max-width: 980px) {
+		.switch button,
+		.linkish {
+			min-height: 44px;
+		}
+
+		.linkish {
+			display: inline-flex;
+			align-items: center;
+		}
+	}
+
 	/* Under 1100px the tally is a strip fixed at the screen's foot (WeedsTally's own breakpoint); the last layer ends above it. */
 	@media (max-width: 1099px) {
 		.weeds {
 			box-sizing: border-box;
-			padding-bottom: calc(60px + max(8px, env(safe-area-inset-bottom, 0px)));
+			padding-bottom: calc(108px + max(8px, env(safe-area-inset-bottom, 0px)));
 		}
 	}
 
@@ -736,9 +790,9 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 		outline-offset: 1px;
 	}
 
-	/* On a phone the transparent controls take the bar's full 44px height;
+	/* Under 980px the transparent controls take the bar's full height, never under 44px;
 	   the clear takes the input's right padding. */
-	@media (max-width: 767px) {
+	@media (max-width: 980px) {
 		.bar-input,
 		.bar-submit {
 			top: 0;

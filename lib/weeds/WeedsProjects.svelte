@@ -147,6 +147,7 @@ $effect(() => {
 <div class="weeds-frame" class:fade-left={edge.left} class:fade-right={edge.right} class:fade-bottom={edge.bottom}>
 	<div
 		class="weeds-table-wrap"
+		role="presentation"
 		bind:this={wrap}
 		onscroll={onScroll}
 		onpointermove={(e) => e.pointerType === "mouse" && point(e)}

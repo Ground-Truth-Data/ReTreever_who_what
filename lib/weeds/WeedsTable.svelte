@@ -226,6 +226,11 @@ let {
 		outline: none;
 	}
 
+	tbody tr:focus-visible {
+		outline: 2px solid var(--rtvr-on-dark);
+		outline-offset: -2px;
+	}
+
 	/* The lit row marks a place only: a tint, a gold edge, a gold name. */
 	tr.lit th,
 	tr.lit td {
@@ -235,6 +240,65 @@ let {
 	tr.lit .name {
 		color: var(--rt-yellow);
 		box-shadow: inset 3px 0 0 var(--color-gold-shard);
+	}
+
+	/* A phone reads a row in two lines: the name and its points, then what was published under them. */
+	@media (max-width: 980px) {
+		thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.rows,
+		tbody {
+			display: block;
+		}
+
+		tbody tr {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: 12px;
+			padding: 10px 0;
+			border-top: 1px solid color-mix(in srgb, var(--rtvr-on-dark) 16%, transparent);
+		}
+
+		tbody th,
+		tbody td {
+			padding: 0;
+			border: 0;
+		}
+
+		tbody .name {
+			width: auto;
+		}
+
+		tbody td.val {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			padding: 4px 0 0 30px;
+		}
+
+		tbody td.points {
+			width: auto;
+			padding-right: 0;
+		}
+
+		tr.lit {
+			background: color-mix(in srgb, var(--color-gold-shard) 12%, transparent);
+			box-shadow: inset 3px 0 0 var(--color-gold-shard);
+		}
+
+		tr.lit th,
+		tr.lit td {
+			background: none;
+		}
+
+		tr.lit .name {
+			box-shadow: none;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

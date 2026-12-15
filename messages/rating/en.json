@@ -56,6 +56,7 @@
 	"ww_rating_weeds_found_none": "Nothing matches “{query}”.",
 	"ww_rating_weeds_filter_reset": "Clear filter",
 	"ww_rating_weeds_close_all": "Close all layers",
+	"ww_rating_weeds_skip": "Skip to the layers",
 	"ww_rating_weeds_failed": "Could not load this table.",
 	"ww_rating_weeds_retry": "Try again",
 	"ww_rating_weeds_digging": "Digging…",

@@ -56,6 +56,7 @@
 	"ww_rating_weeds_found_none": "Nada coincide con «{query}».",
 	"ww_rating_weeds_filter_reset": "Borrar el filtro",
 	"ww_rating_weeds_close_all": "Cerrar todas las capas",
+	"ww_rating_weeds_skip": "Saltar a las capas",
 	"ww_rating_weeds_failed": "No se pudo cargar esta tabla.",
 	"ww_rating_weeds_retry": "Reintentar",
 	"ww_rating_weeds_digging": "Excavando…",

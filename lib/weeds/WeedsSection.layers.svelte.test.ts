@@ -327,3 +327,58 @@ describe("the filter over every layer", () => {
 		expect(scrolled).toHaveBeenCalled();
 	});
 });
+
+describe("the layers from a keyboard and a reader", () => {
+	it("names each layer in a heading that holds its toggle, and each open table by a caption", async () => {
+		await mountSection();
+		const headings = [...document.querySelectorAll(".layer h2")];
+		expect(headings).toHaveLength(WEEDS_TABLES.length);
+		for (const t of WEEDS_TABLES) expect(layer(t).querySelector("h2 > button[aria-expanded]")).toBe(head(t));
+		click(head("crop"));
+		expect(layer("crop").querySelector("table caption")?.textContent?.trim()).toBe(layer("crop").querySelector(".name")?.textContent?.trim());
+	});
+
+	it("says what changed through a live region that is always in the page", async () => {
+		await mountSection();
+		const region = document.querySelector("[role=status]");
+		expect(region).not.toBeNull();
+		expect(region?.textContent?.trim()).toBe("");
+	});
+
+	it("focus lands where the reader acted: the row for a cell, the header for a tab or a toggle", async () => {
+		await mountSection();
+		click(cells("land")[1]);
+		await until(() => (document.activeElement as HTMLElement | null)?.tagName === "TR");
+		expect((document.activeElement as HTMLElement).dataset.field).toBe("LandTable.two");
+
+		click(document.querySelector("#weeds-tab-crop") as Element);
+		await until(() => document.activeElement === head("crop"));
+		expect(document.activeElement).toBe(head("crop"));
+
+		head("sources").focus();
+		click(head("sources"));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(document.activeElement).toBe(head("sources"));
+		click(head("sources"));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(document.activeElement).toBe(head("sources"));
+	});
+
+	it("Close all layers hands focus to the layers", async () => {
+		await mountSection();
+		click(head("planting"));
+		click(document.querySelector('.found [data-do="shut"]') as Element);
+		await until(() => (document.activeElement as HTMLElement | null)?.classList.contains("head") ?? false);
+		expect(layer("projects").contains(document.activeElement)).toBe(true);
+	});
+
+	it("a skip link before the tabs goes straight to the layers", async () => {
+		await mountSection();
+		const skip = document.querySelector<HTMLAnchorElement>("a.skip") as HTMLAnchorElement;
+		expect(skip).not.toBeNull();
+		expect(document.querySelector(".nav")?.compareDocumentPosition(skip)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+		click(skip);
+		await until(() => document.activeElement === head("projects"));
+		expect(document.activeElement).toBe(head("projects"));
+	});
+});

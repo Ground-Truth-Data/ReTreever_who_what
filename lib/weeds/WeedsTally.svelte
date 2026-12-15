@@ -28,6 +28,7 @@ let {
 	litIndex,
 	visible,
 	landed = true,
+	rides = false,
 	traceHref = undefined,
 	name = undefined,
 	counts = null,
@@ -37,6 +38,8 @@ let {
 	visible: boolean;
 	/** False while the hero's number is still travelling into the card: its slot holds the hero's figure, unseen. */
 	landed?: boolean;
+	/** The window is too short to hold the whole card: it scrolls with the page, never cut. */
+	rides?: boolean;
 	/** The page that walks this score down to its parts, linked once after the last table; absent, no link. */
 	traceHref?: string;
 	/** The record's name, for the printed and downloaded summary; absent, neither is offered. */
@@ -137,7 +140,7 @@ const status = $derived.by(() => {
 
 <p class="sr" role="status">{status}</p>
 
-<aside class="tally corner" class:on={visible} class:waiting={!landed} class:done>
+<aside class="tally corner" class:on={visible} class:waiting={!landed} class:done class:rides>
 	<div class="face" aria-hidden="true">
 		{#if name}<p class="print-head"><strong>{name}</strong>{#if runDay}{` · ${runDay}`}{/if}<br />{here}</p>{/if}
 		<p class="caption">{m.ww_rating_tally_adds_up({ rating: headline })}</p>
@@ -283,6 +286,11 @@ const status = $derived.by(() => {
 		box-shadow: 3px 5px 14px rgb(0 0 0 / 0.5);
 		transform: rotate(-0.8deg);
 		overflow: hidden;
+	}
+
+	.corner.rides {
+		position: absolute;
+		max-height: none;
 	}
 
 	.corner p {
@@ -568,7 +576,7 @@ const status = $derived.by(() => {
 	}
 
 	.strip .export button {
-		min-height: 36px;
+		min-height: 44px;
 		padding: 4px 8px;
 	}
 

@@ -56,6 +56,7 @@
 	"ww_rating_weeds_found_none": "Rien ne correspond à « {query} ».",
 	"ww_rating_weeds_filter_reset": "Effacer le filtre",
 	"ww_rating_weeds_close_all": "Fermer toutes les couches",
+	"ww_rating_weeds_skip": "Aller aux couches",
 	"ww_rating_weeds_failed": "Impossible de charger ce tableau.",
 	"ww_rating_weeds_retry": "Réessayer",
 	"ww_rating_weeds_digging": "On creuse…",

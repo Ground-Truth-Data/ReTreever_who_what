@@ -321,6 +321,7 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 	}
 
 	.retry {
+		min-height: 44px;
 		padding: 6px 14px;
 		border: 1px solid var(--color-gold-bar);
 		border-radius: 3px;
@@ -338,6 +339,36 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 	.retry:focus-visible {
 		outline: 2px solid var(--color-gold-bar);
 		outline-offset: 2px;
+	}
+
+	@media (max-width: 980px) {
+		.cells {
+			gap: 8px;
+			padding-right: 12px;
+		}
+
+		.cell {
+			min-height: 44px;
+			padding: 8px 12px;
+		}
+
+		.head {
+			gap: 10px;
+			padding-right: 12px;
+		}
+
+		.name,
+		.pts b {
+			font-size: 23px;
+		}
+
+		.dig {
+			height: 36px;
+		}
+
+		.detail {
+			padding-right: 12px;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
