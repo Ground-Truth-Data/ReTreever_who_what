@@ -25,6 +25,7 @@ let {
 	caption,
 	lit = null,
 	only = null,
+	brief = false,
 }: {
 	attributes: WeedsAttribute[];
 	/** The layer's name, for a screen reader. */
@@ -33,10 +34,12 @@ let {
 	lit?: string | null;
 	/** A platform's name: the rows it does not fill are dimmed. */
 	only?: string | null;
+	/** A shut layer's rows: a long value keeps to two lines until the layer is opened. */
+	brief?: boolean;
 } = $props();
 </script>
 
-<table class="rows">
+<table class="rows" class:brief>
 	<caption>{caption}</caption>
 	<thead>
 		<tr>
@@ -169,6 +172,14 @@ let {
 
 	.shown {
 		display: block;
+	}
+
+	.brief .shown {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 
 	.in {
