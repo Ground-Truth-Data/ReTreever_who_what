@@ -8,6 +8,7 @@ let {
 	onselect,
 	progress = 0,
 	fresh = false,
+	off,
 }: {
 	/** The layer at the reading line. */
 	active: WeedsTable;
@@ -16,6 +17,8 @@ let {
 	progress?: number;
 	/** The reader has not scrolled into the layers yet: the dig line's head tugs toward the next tab. */
 	fresh?: boolean;
+	/** Whether a layer is standing aside for the filter: its tab dims and still works. */
+	off: (table: WeedsTable) => boolean;
 } = $props();
 
 const tabId = (t: WeedsTable) => `weeds-tab-${t}`;
@@ -81,6 +84,8 @@ $effect(() => {
 				id={tabId(t)}
 				class="tab"
 				class:lit
+					class:off={off(t)}
+					data-off={off(t) ? "" : undefined}
 				aria-current={lit ? "true" : undefined}
 				onclick={() => onselect(t)}
 			>
@@ -223,6 +228,10 @@ $effect(() => {
 		font: italic 500 calc(var(--tab-h) * 0.3) var(--rt-font-web);
 		white-space: nowrap;
 		cursor: pointer;
+	}
+
+	.tab.off {
+		color: color-mix(in srgb, #fdfdfd 72%, #444);
 	}
 
 	.tab.lit {

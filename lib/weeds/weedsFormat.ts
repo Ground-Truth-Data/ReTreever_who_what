@@ -128,9 +128,6 @@ export function cellText(row: WeedsRow, c: WeedsColumn): string {
 	}
 }
 
-const filled = (v: unknown) => v !== null && v !== undefined && v !== "";
-
-
 /**
  * The drawn columns some row publishes, and those no row does, as the host
  * judged them on every row in scope: never the capped page or the filtered
@@ -140,19 +137,6 @@ export function splitPublished(columns: WeedsColumn[], filled: string[]): { show
 	const drawn = columns.filter(isDrawn);
 	const shown = drawn.filter((c) => filled.includes(c.key));
 	return { shown, missing: drawn.filter((c) => !c.optional && !shown.includes(c)) };
-}
-
-/** The weeds bar: keeps rows where any drawn cell, as shown, or a link's full URL, contains the text. */
-export function filterRows(rows: WeedsRow[], columns: WeedsColumn[], query: string): WeedsRow[] {
-	const q = query.trim().toLowerCase();
-	if (!q) return rows;
-	return rows.filter((row) =>
-		columns.some((c) => {
-			if (!isDrawn(c) || !filled(row[c.key])) return false;
-			if (cellText(row, c).toLowerCase().includes(q)) return true;
-			return c.kind === "link" && String(row[c.key]).toLowerCase().includes(q);
-		}),
-	);
 }
 
 /** A project row carries its platform's id unseen: a pressed platform keeps the rows it supplied, none pressed keeps all. */

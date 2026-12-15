@@ -9,7 +9,7 @@ import WeedsBarPhoneArt from "../assets/svg/rating/Rating_page_weeds_search_bar_
 import WeedsLayer from "./WeedsLayer.svelte";
 import WeedsSources from "./WeedsSources.svelte";
 import WeedsTabs from "./WeedsTabs.svelte";
-import { filterAttributes, filterRows, suppliedBy } from "./weedsFormat";
+import { filterAttributes, fullCount, suppliedBy } from "./weedsFormat";
 import { attributeLabel } from "./columnLabels";
 import { attributeCounts } from "./tallyMath";
 import { layerAt, layerPart, readingLine, rowAtLine } from "./weedsScroll";
@@ -62,6 +62,7 @@ let fresh = $state(true);
 let litRow = $state<Mark | null>(null);
 let picked = $state<Mark | null>(null);
 let rootEl = $state<HTMLElement | null>(null);
+let inputEl = $state<HTMLInputElement | null>(null);
 let navEl = $state<HTMLElement | null>(null);
 let navH = $state(0);
 let leaving = false;
@@ -119,13 +120,25 @@ function shownIn(table: WeedsTableName) {
 	return missingOnly ? narrowed.filter((a) => a.filled === 0) : narrowed;
 }
 
-// The Projects answer's list, narrowed by the bar and the pressed platform.
+const filtering = $derived(query.trim() !== "");
+const hits = $derived(WEEDS_TABLES.reduce((n, t) => n + shownIn(t).length, 0));
+// A layer with nothing to show leaves while the bar is filtering; one still on its way stays.
+const gone = (table: WeedsTableName) => filtering && !!answers[table] && shownIn(table).length === 0;
+const found = $derived.by(() => {
+	if (!filtering || !counts) return "";
+	const query_ = query.trim();
+	if (hits === 0) return m.ww_rating_weeds_found_none({ query: query_ });
+	return m.ww_rating_weeds_found({ hits: fullCount(hits), count: fullCount(missingOnly ? counts.possible - counts.filled : counts.possible), query: query_ });
+});
+const anyOpen = $derived(Object.keys(opened).length > 0);
+
+// The Projects answer's list, narrowed by the pressed platform.
 const projectRows = $derived.by((): WeedsRow[] | undefined => {
 	const answer = answers.projects;
 	const list = answer?.projects;
 	if (!answer || !list) return undefined;
 	const id = source === null ? null : answer.platforms.find((p) => p.name === source)?.id;
-	return suppliedBy(filterRows(list.rows, list.columns, query), id);
+	return suppliedBy(list.rows, id);
 });
 
 // Scrolling.
@@ -161,14 +174,16 @@ function read() {
 	const root = rootEl;
 	if (!root || !navEl) return;
 	const line = readingLine(navEl.getBoundingClientRect().bottom, window.scrollY, document.documentElement.scrollHeight, window.innerHeight);
-	const boxes = WEEDS_TABLES.map((t) => layerEl(t)?.getBoundingClientRect());
-	if (boxes.some((b) => b === undefined)) return;
+	const standing = WEEDS_TABLES.filter((t) => !gone(t));
+	const boxes = standing.map((t) => layerEl(t)?.getBoundingClientRect());
+	if (boxes.length === 0 || boxes.some((b) => b === undefined)) return;
 	const rects = boxes as DOMRect[];
-	let index = layerAt(
+	const nth = layerAt(
 		rects.map((r) => r.top),
 		line,
 	);
-	let along = layerPart(rects[index].top, rects[index].height, line);
+	let index = WEEDS_TABLES.indexOf(standing[nth]);
+	let along = layerPart(rects[nth].top, rects[nth].height, line);
 	if (picked) {
 		index = WEEDS_TABLES.indexOf(picked.table);
 		along = 0.5;
@@ -206,6 +221,10 @@ $effect(() => {
 		onScroll();
 	};
 	const onKey = (e: KeyboardEvent) => {
+		if (e.key === "Escape" && query !== "") {
+			e.preventDefault();
+			clearFilter();
+		}
 		if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key) && e.target === document.body) release();
 	};
 	read();
@@ -290,11 +309,25 @@ export function stagePin(): number | null {
 	return rootEl ? rootEl.getBoundingClientRect().top + window.scrollY - chrome() : null;
 }
 
-function barKeydown(e: KeyboardEvent) {
-	if (e.key === "Escape") {
-		query = "";
-		e.preventDefault();
-	}
+function clearFilter() {
+	query = "";
+	inputEl?.focus();
+}
+
+function closeAll() {
+	opened = {};
+	picked = null;
+	void tick().then(() => {
+		layerEl(WEEDS_TABLES.find((t) => !gone(t)) ?? WEEDS_TABLES[0])?.querySelector<HTMLElement>(".head")?.focus({ preventScroll: true });
+		read();
+	});
+}
+
+/** The bar's button: scroll to the first layer that holds a match. */
+function toFirstMatch() {
+	const first = WEEDS_TABLES.find((t) => !gone(t));
+	const el = first ? layerEl(first) : null;
+	if (el) goTo(el, dockTop() + 10);
 }
 
 const progress = $derived(Math.min(WEEDS_TABLES.length - 1, at + part));
@@ -308,10 +341,17 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 	<div class="weeds-lean">
 		<section class="weeds-stage" aria-label={m.ww_rating_weeds()} style:--dock-top="calc(var(--host-chrome, 5rem) + {navH}px)">
 			<nav class="nav" aria-label={m.ww_rating_weeds()} bind:this={navEl} bind:clientHeight={navH}>
-				<WeedsTabs active={WEEDS_TABLES[at]} onselect={pick} {progress} {fresh} />
+				<WeedsTabs active={WEEDS_TABLES[at]} onselect={pick} {progress} {fresh} off={(t) => gone(t)} />
 			</nav>
 
-			<form class="weeds-bar" role="search" onsubmit={(e) => e.preventDefault()}>
+			<form
+				class="weeds-bar"
+				role="search"
+				onsubmit={(e) => {
+					e.preventDefault();
+					toFirstMatch();
+				}}
+			>
 				<div class="bar-art wide" aria-hidden="true">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 					{@html WeedsBarArt}
@@ -326,10 +366,10 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 					placeholder={m.ww_rating_weeds_filter_placeholder()}
 					aria-label={m.ww_rating_weeds_filter_label()}
 					bind:value={query}
-					onkeydown={barKeydown}
+					bind:this={inputEl}
 				/>
 				{#if query}
-					<button type="button" class="bar-clear" aria-label={m.ww_rating_weeds_filter_clear()} onclick={() => (query = "")}>
+					<button type="button" class="bar-clear" aria-label={m.ww_rating_weeds_filter_clear()} onclick={clearFilter}>
 						<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2 8 8M8 2 2 8" /></svg>
 					</button>
 				{/if}
@@ -351,7 +391,22 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 				{/if}
 			</div>
 
-			{#if !everOpened}
+			<p class="sr" role="status">
+				{found}
+			</p>
+			{#if (filtering && counts) || anyOpen}
+				<div class="found">
+					{#if filtering && counts}
+						<span aria-hidden="true">{found}</span>
+						<button type="button" class="linkish" data-do="clear" onclick={clearFilter}>{m.ww_rating_weeds_filter_reset()}</button>
+					{/if}
+					{#if anyOpen}
+						<button type="button" class="linkish" data-do="shut" onclick={closeAll}>{m.ww_rating_weeds_close_all()}</button>
+					{/if}
+				</div>
+			{/if}
+
+			{#if !everOpened && !filtering}
 				<p class="hint">{m.ww_rating_weeds_hint()}</p>
 			{/if}
 
@@ -366,8 +421,9 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 						open={!!opened[table]}
 						lit={litRow?.table === table ? litRow.field : null}
 						only={source}
-						empty={missingOnly && !!answers[table] && shown.length === 0 && query === ""}
-						withExtras={!missingOnly}
+						empty={missingOnly && !!answers[table] && shown.length === 0 && !filtering}
+						withExtras={!missingOnly && !filtering}
+						gone={gone(table)}
 						rows={table === "projects" ? projectRows : undefined}
 						ontoggle={() => void toggle(table)}
 						oncell={(field) => void pickCell(table, field)}
@@ -501,6 +557,45 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 	.switch button:focus-visible {
 		outline: 2px solid var(--rtvr-on-dark);
 		outline-offset: -2px;
+	}
+
+	.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.found {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 14px;
+		padding: 8px 12px;
+		background: color-mix(in srgb, #000 88%, transparent);
+		border: 1px solid color-mix(in srgb, var(--rtvr-on-dark) 16%, transparent);
+		border-radius: 2px;
+		font-size: 14px;
+		color: color-mix(in srgb, var(--rtvr-on-dark) 66%, transparent);
+	}
+
+	.linkish {
+		padding: 4px 0;
+		border: 0;
+		background: none;
+		color: var(--color-gold-bar);
+		font: 14px var(--rt-font-web);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+
+	.linkish:focus-visible {
+		outline: 2px solid var(--rtvr-on-dark);
+		outline-offset: 2px;
 	}
 
 	.hint {

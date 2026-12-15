@@ -21,6 +21,7 @@ let {
 	only = null,
 	empty = false,
 	withExtras = true,
+	gone = false,
 	rows = undefined,
 	ontoggle,
 	oncell,
@@ -43,6 +44,8 @@ let {
 	empty?: boolean;
 	/** What the layer holds under its rows; the Missing switch leaves it out. */
 	withExtras?: boolean;
+	/** The bar is filtering and nothing here matches: the layer stands aside. */
+	gone?: boolean;
 	rows?: WeedsRow[];
 	ontoggle: () => void;
 	oncell: (field: string) => void;
@@ -58,7 +61,7 @@ const name = $derived(TABLE_LABELS[table]);
 const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 </script>
 
-<article class="layer" class:open class:bare={totals !== null && totals.filled === 0} id="layer-{table}" data-table={table}>
+<article class="layer" class:open class:bare={totals !== null && totals.filled === 0} id="layer-{table}" data-table={table} hidden={gone}>
 	<h2 class="hwrap">
 		<button type="button" class="head" aria-expanded={open} aria-controls={bodyId} onclick={ontoggle}>
 			<img class="dig" src={shovelUrl} alt="" draggable="false" />

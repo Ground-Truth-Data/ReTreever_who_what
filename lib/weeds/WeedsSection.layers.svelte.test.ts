@@ -8,7 +8,7 @@ const platforms = [
 	{ name: "Arbor Atlas", id: "a", mark: 0, page: null },
 	{ name: "Rootbook", id: "r", mark: 1, page: null },
 ];
-const attr = (field: string, filled: number, awarded: number, sources: string[] = []): WeedsAttribute => ({
+const attr = (field: string, filled: number, awarded: number, sources: string[] = [], example = "a value"): WeedsAttribute => ({
 	field,
 	label: "ww_rating_column_unit",
 	kind: "text",
@@ -17,7 +17,7 @@ const attr = (field: string, filled: number, awarded: number, sources: string[] 
 	filled,
 	records: 2,
 	sources,
-	example: filled > 0 ? "a value" : null,
+	example: filled > 0 ? example : null,
 });
 
 // Each table gets three attributes: published, in some records, missing.
@@ -32,7 +32,7 @@ const RECORD: Record<WeedsTable, string> = {
 };
 const answerFor = (table: WeedsTable): WeedsAttributes => ({
 	table,
-	attributes: [attr(`${RECORD[table]}.one`, 2, 10, ["Arbor Atlas"]), attr(`${RECORD[table]}.two`, 1, 4, ["Rootbook"]), attr(`${RECORD[table]}.three`, 0, 0)],
+	attributes: [attr(`${RECORD[table]}.one`, 2, 10, ["Arbor Atlas"], table === "crop" || table === "planting" ? "price 5" : "a value"), attr(`${RECORD[table]}.two`, 1, 4, ["Rootbook"]), attr(`${RECORD[table]}.three`, 0, 0)],
 	platforms,
 	...(table === "projects"
 		? {
@@ -214,5 +214,116 @@ describe("the Data from chips", () => {
 		expect(names()).toHaveLength(3);
 		click(document.querySelector('button[data-platform="Arbor Atlas"]') as Element);
 		expect(names().map((t) => /p1|p3/.test(t))).toEqual([true, true]);
+	});
+});
+
+describe("the filter over every layer", () => {
+	const input = () => document.querySelector<HTMLInputElement>(".bar-input") as HTMLInputElement;
+	const type = (text: string) => {
+		input().value = text;
+		input().dispatchEvent(new Event("input", { bubbles: true }));
+		flushSync();
+	};
+	const standing = () => WEEDS_TABLES.filter((t) => !layer(t).hidden);
+	const status = () => document.querySelector("[role=status]")?.textContent?.trim() ?? "";
+	const switchButtons = () => [...document.querySelectorAll<HTMLButtonElement>(".switch button")];
+	const link = (kind: "clear" | "shut") => document.querySelector<HTMLButtonElement>(`.found [data-do="${kind}"]`);
+
+	it("leaves the layers that hold a match and says how many of how many match", async () => {
+		await mountSection();
+		type("price");
+		expect(standing()).toEqual(["crop", "planting"]);
+		expect(status()).toContain("2");
+		expect(status()).toContain("21");
+		expect(status()).toContain("price");
+	});
+
+	it("matches the name as well as the value, in the open and shut layers alike", async () => {
+		await mountSection();
+		click(head("sources"));
+		type("price");
+		expect(standing()).toEqual(["crop", "planting"]);
+		type("");
+		expect(standing()).toEqual([...WEEDS_TABLES]);
+	});
+
+	it("shows nothing but the status line when nothing matches", async () => {
+		await mountSection();
+		type("zzzz");
+		expect(standing()).toEqual([]);
+		expect(status()).toContain("zzzz");
+		expect(link("clear")).not.toBeNull();
+	});
+
+	it("Escape, the bar's clear button and the status line's link each clear the filter and return focus to the input", async () => {
+		await mountSection();
+		const away = document.querySelector<HTMLElement>(".switch button") as HTMLElement;
+		const ways = [
+			() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+			() => click(document.querySelector(".bar-clear") as Element),
+			() => click(link("clear") as Element),
+		];
+		for (const clear of ways) {
+			type("price");
+			away.focus();
+			clear();
+			flushSync();
+			expect(input().value).toBe("");
+			expect(standing()).toEqual([...WEEDS_TABLES]);
+			expect(document.activeElement).toBe(input());
+		}
+	});
+
+	it("a dimmed tab still works: it clears the filter and opens its layer", async () => {
+		await mountSection();
+		type("price");
+		const tab = document.querySelector<HTMLButtonElement>("#weeds-tab-land") as HTMLButtonElement;
+		expect(tab.hasAttribute("data-off")).toBe(true);
+		expect(document.querySelector("#weeds-tab-crop")?.hasAttribute("data-off")).toBe(false);
+		click(tab);
+		await until(() => head("land").getAttribute("aria-expanded") === "true");
+		expect(input().value).toBe("");
+		expect(standing()).toEqual([...WEEDS_TABLES]);
+	});
+
+	it("under Missing, counts only the missing attributes", async () => {
+		await mountSection();
+		click(switchButtons()[1]);
+		type("unit");
+		expect(standing().length).toBe(7);
+		expect(status()).toMatch(/\b7\b.*\b7\b/);
+		expect(status()).not.toContain("21");
+	});
+
+	it("Close all layers shuts every open layer and appears only while one is open", async () => {
+		await mountSection();
+		expect(link("shut")).toBeNull();
+		click(head("crop"));
+		click(head("land"));
+		click(link("shut") as Element);
+		for (const t of WEEDS_TABLES) expect(head(t).getAttribute("aria-expanded")).toBe("false");
+		expect(link("shut")).toBeNull();
+	});
+
+	it("leaves out the project list while a filter is on, and brings it back", async () => {
+		await mountSection();
+		click(head("projects"));
+		const list = () => layer("projects").querySelector(".weeds-table");
+		expect(list()).not.toBeNull();
+		type("value");
+		expect(list()).toBeNull();
+		type("");
+		expect(list()).not.toBeNull();
+	});
+
+	it("the bar's button goes to the first match and submits nothing", async () => {
+		const scrolled = vi.fn();
+		await mountSection();
+		vi.stubGlobal("scrollTo", scrolled);
+		type("price");
+		const submit = new Event("submit", { bubbles: true, cancelable: true });
+		document.querySelector(".weeds-bar")?.dispatchEvent(submit);
+		expect(submit.defaultPrevented).toBe(true);
+		expect(scrolled).toHaveBeenCalled();
 	});
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY, attributeText, cellText, filterAttributes, filterRows, formatCell, formatMoney, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, suppliedBy, symbolCount } from "./weedsFormat";
+import { EMPTY, attributeText, cellText, filterAttributes, formatCell, formatMoney, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, suppliedBy, symbolCount } from "./weedsFormat";
 import type { WeedsAttribute, WeedsColumn } from "../whoWhatTypes";
 
 const lang = vi.hoisted(() => ({ locale: "en" }));
@@ -72,52 +72,6 @@ describe("money and points", () => {
 		const { shown, missing } = splitPublished(columns, ["reviews"]);
 		expect(shown.map((c) => c.key)).toEqual(["reviews"]);
 		expect(missing.map((c) => c.key)).toEqual(["survivalRatePct"]);
-	});
-});
-
-describe("the weeds bar's filter", () => {
-	const columns: WeedsColumn[] = [
-		{ key: "name", label: "Name", kind: "text" },
-		{ key: "when", label: "When", kind: "date" },
-		{ key: "url", label: "URL", kind: "link" },
-		{ key: "n", label: "N", kind: "number" },
-		{ key: "projectKey", label: "Key", kind: "key" },
-	];
-	const rows = [
-		{ name: "Teak", when: "2024-07-12T00:00:00.000Z", url: "https://ok.example/a/teak-plot", n: 1200, projectKey: "m-teak-1" },
-		{ name: "Mangrove", when: null, url: null, n: null, projectKey: "m-mangrove-2" },
-	];
-
-	it("empty or blank text keeps every row", () => {
-		expect(filterRows(rows, columns, "")).toBe(rows);
-		expect(filterRows(rows, columns, "   ")).toBe(rows);
-	});
-
-	it("matches any cell, case-insensitively, as the cell is shown", () => {
-		expect(filterRows(rows, columns, "MANG").map((r) => r.name)).toEqual(["Mangrove"]);
-		expect(filterRows(rows, columns, "2024/7")).toHaveLength(1);
-		expect(filterRows(rows, columns, "1,200")).toHaveLength(1);
-		expect(filterRows(rows, columns, "nothing here")).toEqual([]);
-	});
-
-	it("a key column is not searched: a visitor cannot see it", () => {
-		expect(filterRows(rows, columns, "m-teak")).toEqual([]);
-		expect(filterRows(rows, columns, "mangrove").map((r) => r.name)).toEqual(["Mangrove"]);
-	});
-
-	it("a price matches on its sign", () => {
-		const cols: WeedsColumn[] = [
-			{ key: "price", label: "Price per unit", kind: "money", aside: "cur" },
-			{ key: "cur", label: "Currency", kind: "aside" },
-		];
-		const plantings = [{ price: 8, cur: "EUR" }];
-		expect(filterRows(plantings, cols, "€8")).toHaveLength(1);
-		expect(filterRows(plantings, cols, "EUR")).toHaveLength(0);
-	});
-
-	it("a link matches on its host and on its full URL", () => {
-		expect(filterRows(rows, columns, "ok.example")).toHaveLength(1);
-		expect(filterRows(rows, columns, "teak-plot")).toHaveLength(1);
 	});
 });
 
