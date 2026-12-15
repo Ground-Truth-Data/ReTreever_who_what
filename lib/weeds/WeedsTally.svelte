@@ -337,6 +337,8 @@ const status = $derived.by(() => {
 
 	.chain .what {
 		min-width: 0;
+		white-space: normal;
+		overflow: visible;
 		font-size: 13px;
 		line-height: 1.2;
 		color: var(--rtvr-on-dark);
@@ -352,6 +354,7 @@ const status = $derived.by(() => {
 	}
 
 	.chain .n small {
+		margin-left: 0.3em;
 		font-size: 12px;
 		font-weight: 400;
 		color: var(--rt-cream-dim);

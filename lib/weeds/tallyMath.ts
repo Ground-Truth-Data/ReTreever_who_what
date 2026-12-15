@@ -133,8 +133,8 @@ export function placeLine(tally: ScoreTally): { ranked: string; place: string; s
 	};
 }
 
-export const BLOCK_FLOOR = 20;
-export const BLOCK_SPAN = 230;
+export const BLOCK_FLOOR = 16;
+export const BLOCK_SPAN = 110;
 
 export type TableBlock = { line: TallyLine; height: number; fill: number };
 
