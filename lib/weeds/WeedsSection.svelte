@@ -1,29 +1,25 @@
 <script lang="ts">
-// The weeds under the rating: the tab strip, the weeds bar and one table per
-// tab. Each table is fetched once and kept; the bar narrows the rows it has.
-import type { Snippet } from "svelte";
-import FrameClipPlayer from "$gc/FrameClipPlayer.svelte";
-import { loadClips, type ClipManifest } from "$gc/frameClips";
+// The weeds under the rating: seven soil layers stand down the page in the
+// page's own flow, every attribute a cell, each layer opening in place to its
+// rows. The tab strip and the dig line dock under the nav and follow the
+// reader; the scroll never changes what is shown, only where the reader is.
+import { tick, type Snippet } from "svelte";
 import WeedsBarArt from "../assets/svg/rating/Rating_page_weeds_search_bar.svg?raw";
 import WeedsBarPhoneArt from "../assets/svg/rating/Rating_page_weeds_search_bar_phone.svg?raw";
-import WeedsTable from "./WeedsTable.svelte";
-import WeedsPanel from "./WeedsPanel.svelte";
+import WeedsLayer from "./WeedsLayer.svelte";
 import WeedsSources from "./WeedsSources.svelte";
-import WeedsProjects from "./WeedsProjects.svelte";
-import WeedsCount from "./WeedsCount.svelte";
 import WeedsTabs from "./WeedsTabs.svelte";
 import { filterAttributes, filterRows, suppliedBy } from "./weedsFormat";
 import { attributeLabel } from "./columnLabels";
-import { TABLE_LABELS } from "./tallyMath";
+import { attributeCounts } from "./tallyMath";
+import { layerAt, layerPart, readingLine, rowAtLine } from "./weedsScroll";
 import { m } from "$parent/src/lib/paraglide/messages";
-import { lineFor, progressFor, scrollTopFor, tabIndexFor } from "./weedsScroll";
 import { WEEDS_TABLES, type WeedsAttributes, type WeedsRow, type WeedsTable as WeedsTableName } from "../whoWhatTypes";
 
 let {
 	tab,
 	href,
 	head = undefined,
-	clipRoot = undefined,
 	onopenproject = undefined,
 	onactive = undefined,
 	onanswer = undefined,
@@ -33,51 +29,46 @@ let {
 	tab: "orgs" | "projects";
 	/** The host's URL for one table of this record. */
 	href: (table: WeedsTableName) => string;
-	/** Pins above the stage, at the page's full width, for as long as the stage does. */
+	/** Stands above the layers in the page's flow. */
 	head?: Snippet;
-	clipRoot?: string;
 	/** An org's Projects row picked; absent, the names are plain text. */
 	onopenproject?: (projectKey: string, name?: string) => void;
-	/** The lit tab's index, whenever it changes — by scroll, click or key. */
+	/** The lit layer's index, whenever it changes. */
 	onactive?: (index: number) => void;
 	/** Each table's answer, once, as it lands. */
 	onanswer?: (table: WeedsTableName, answer: WeedsAttributes) => void;
-	/** An org's rating page, for the panel's org links; absent, they are plain text. */
+	/** An org's rating page, for org links; absent, they are plain text. */
 	whoOrg?: (key: string) => string;
-	/** A land's page on Where, for the panel's land links; absent, they are plain text. */
+	/** A land's page on Where, for land links; absent, they are plain text. */
 	whereLand?: (segment: string) => string;
 } = $props();
 
-const PANEL_ID = "weeds-panel";
-const FETCH_CLIP = "fetch-seedling";
+type Mark = { table: WeedsTableName; field: string };
 
-let active = $state<WeedsTableName>("projects");
 let answers = $state<Partial<Record<WeedsTableName, WeedsAttributes>>>({});
 let failed = $state<Partial<Record<WeedsTableName, true>>>({});
 let inFlight = new Set<WeedsTableName>();
-let loading = $state<Partial<Record<WeedsTableName, true>>>({});
 let query = $state("");
-let manifest = $state<ClipManifest | null>(null);
-let trackEl = $state<HTMLElement | null>(null);
-let pinEl = $state<HTMLElement | null>(null);
-let headH = $state(0);
-let runEl = $state<HTMLElement | null>(null);
-let progress = $state(0);
-// Until the reader first scrolls into the run, the dig line tugs; never again in this page view.
-let fresh = $state(true);
-// At or past the pin: the host may compact its head to give the table room.
-let pinned = $state(false);
-// The table's active row, an index into the attributes it is shown.
-let row = $state(-1);
-// Under 1024px the panel, opened from its gist, stands where the table was.
-let reading = $state(false);
-// The platform whose chip is pressed: the table dims the rows it does not fill.
 let source = $state<string | null>(null);
+let missingOnly = $state(false);
+let opened = $state<Partial<Record<WeedsTableName, true>>>({});
+let everOpened = $state(false);
+// The layer at the reading line, and how far down it the line is.
+let at = $state(0);
+let part = $state(0);
+// Until the reader first scrolls into the layers, the dig line tugs; never again in this page view.
+let fresh = $state(true);
+// The row at the reading line, and the row a cell click brought to it: that one holds until the reader scrolls on.
+let litRow = $state<Mark | null>(null);
+let picked = $state<Mark | null>(null);
+let rootEl = $state<HTMLElement | null>(null);
+let navEl = $state<HTMLElement | null>(null);
+let navH = $state(0);
+let leaving = false;
 
 async function load(table: WeedsTableName) {
 	if (answers[table] || inFlight.has(table)) return;
 	inFlight.add(table);
-	loading = { ...loading, [table]: true };
 	try {
 		const res = await fetch(href(table));
 		if (!res.ok) throw new Error(`${table}: ${res.status}`);
@@ -90,122 +81,16 @@ async function load(table: WeedsTableName) {
 		// A fetch the browser cut short because the page is leaving is not a failure worth a line.
 		if (!leaving) console.error("weeds: could not load", cause);
 		failed = { ...failed, [table]: true };
-		inFlight.delete(table);
 	} finally {
-		const { [table]: _done, ...rest } = loading;
-		loading = rest;
+		inFlight.delete(table);
 	}
 }
 
-function select(table: WeedsTableName) {
-	active = table;
-	load(table);
-}
-
+// All seven at once, once the hero has painted, like the dropdown lists.
 $effect(() => {
-	onactive?.(WEEDS_TABLES.indexOf(active));
-});
-
-// The page scroll walks the tabs: the track is one step per tab, the stage
-// pins inside it, and the scroll position alone says which tab is lit. The
-// browser owns the scroll; this only reads it.
-let landing: { top: number; until: number } | null = null;
-
-function pick(table: WeedsTableName) {
-	select(table);
-	const track = trackEl;
-	const run = runEl;
-	if (!track || !run) return;
-	const top = Math.round(scrollTopFor(WEEDS_TABLES.indexOf(table), pinTop(track), stepOf(run)));
-	const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	// The listener would read every segment the smooth scroll passes through;
-	// it waits for the landing, or gives up when the scroll stops short.
-	landing = { top, until: performance.now() + 1500 };
-	window.scrollTo({ top, behavior: instant ? "instant" : "smooth" });
-}
-
-/** The lesson's pick: resolves once the smooth scroll has landed, or given up. */
-export function lessonPick(table: WeedsTableName): Promise<void> {
-	pick(table);
-	return new Promise((resolve) => {
-		const poll = () => (landing && performance.now() < landing.until ? requestAnimationFrame(poll) : resolve());
-		poll();
-	});
-}
-
-export function litTable(): WeedsTableName {
-	return active;
-}
-
-/** The page y at which the stage pins under the nav. */
-export function stagePin(): number | null {
-	return trackEl ? pinTop(trackEl) : null;
-}
-
-// Progress 0 is where the stage pins, so index 0 lands exactly under the nav
-// and the last index is the point the stage unpins.
-function pinTop(track: HTMLElement) {
-	const stickTop = pinEl ? parseFloat(getComputedStyle(pinEl).top) || 0 : 0;
-	return track.getBoundingClientRect().top + window.scrollY - stickTop;
-}
-
-function stepOf(run: HTMLElement) {
-	return run.getBoundingClientRect().height / (WEEDS_TABLES.length - 1);
-}
-
-$effect(() => {
-	const track = trackEl;
-	const run = runEl;
-	if (!track || !run) return;
-	let raf = 0;
-	const read = () => {
-		raf = 0;
-		const y = window.scrollY;
-		// The dig line follows every frame, a smooth landing's included.
-		const offset = y - pinTop(track);
-		pinned = offset >= -1;
-		progress = progressFor(offset, stepOf(run), WEEDS_TABLES.length);
-		if (progress > 0.15) fresh = false;
-		if (landing) {
-			if (Math.abs(y - landing.top) > 2 && performance.now() < landing.until) return;
-			landing = null;
-		}
-		const index = tabIndexFor(y - pinTop(track), stepOf(run), WEEDS_TABLES.length);
-		if (index !== WEEDS_TABLES.indexOf(active)) select(WEEDS_TABLES[index]);
+	const start = () => {
+		for (const table of WEEDS_TABLES) void load(table);
 	};
-	const onScroll = () => {
-		if (!raf) raf = requestAnimationFrame(read);
-	};
-	const onScrollEnd = () => {
-		if (landing) landing.until = 0;
-		onScroll();
-	};
-	read();
-	window.addEventListener("scroll", onScroll, { passive: true });
-	window.addEventListener("scrollend", onScrollEnd, { passive: true });
-	window.addEventListener("resize", onScroll);
-	return () => {
-		window.removeEventListener("scroll", onScroll);
-		window.removeEventListener("scrollend", onScrollEnd);
-		window.removeEventListener("resize", onScroll);
-		if (raf) cancelAnimationFrame(raf);
-	};
-});
-
-// The first tab fills itself once the hero has painted, like the dropdown
-// lists; then the rest follow in strip order, one in flight at a time, so the
-// rows are there before the scroll lights a tab. The lit tab's own load in
-// select() runs beside the queue, so it never waits its turn.
-let live = true;
-let leaving = false;
-async function fillTheRest() {
-	for (const table of WEEDS_TABLES) {
-		if (!live) return;
-		if (!answers[table] && !failed[table]) await load(table);
-	}
-}
-$effect(() => {
-	const start = () => void load("projects").then(fillTheRest);
 	const idle = window.requestIdleCallback?.(start, { timeout: 2000 });
 	const timer = idle === undefined ? setTimeout(start, 200) : undefined;
 	const onLeave = () => {
@@ -213,48 +98,197 @@ $effect(() => {
 	};
 	window.addEventListener("pagehide", onLeave);
 	return () => {
-		live = false;
 		window.removeEventListener("pagehide", onLeave);
 		if (idle !== undefined) window.cancelIdleCallback?.(idle);
 		if (timer) clearTimeout(timer);
 	};
 });
 
+const counts = $derived(attributeCounts(answers));
+const platforms = $derived.by(() => {
+	const named = new Map<string, WeedsAttributes["platforms"][number]>();
+	for (const t of WEEDS_TABLES) for (const p of answers[t] ? answers[t].platforms : []) named.set(p.name, p);
+	return [...named.values()].sort((a, b) => a.name.localeCompare(b.name));
+});
+const everyAttribute = $derived(WEEDS_TABLES.flatMap((t) => (answers[t] ? answers[t].attributes : [])));
+
+function shownIn(table: WeedsTableName) {
+	const answer = answers[table];
+	if (!answer) return [];
+	const narrowed = filterAttributes(answer.attributes, attributeLabel, query);
+	return missingOnly ? narrowed.filter((a) => a.filled === 0) : narrowed;
+}
+
+// The Projects answer's list, narrowed by the bar and the pressed platform.
+const projectRows = $derived.by((): WeedsRow[] | undefined => {
+	const answer = answers.projects;
+	const list = answer?.projects;
+	if (!answer || !list) return undefined;
+	const id = source === null ? null : answer.platforms.find((p) => p.name === source)?.id;
+	return suppliedBy(filterRows(list.rows, list.columns, query), id);
+});
+
+// Scrolling.
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const chrome = () => {
+	const root = getComputedStyle(document.documentElement);
+	const value = parseFloat(root.getPropertyValue("--host-chrome"));
+	return Number.isFinite(value) ? value : 5 * parseFloat(root.fontSize);
+};
+// Where a docked layer's head lands: under the nav and the strip.
+const dockTop = () => chrome() + navH;
+const layerEl = (table: WeedsTableName) => rootEl?.querySelector<HTMLElement>(`#layer-${table}`) ?? null;
+const rowEl = (mark: Mark) => layerEl(mark.table)?.querySelector<HTMLElement>(`tr[data-field="${CSS.escape(mark.field)}"]`) ?? null;
+
+function goTo(el: HTMLElement, offset: number) {
+	window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - offset, behavior: reduced() ? "instant" : "smooth" });
+}
+
+/** Resolves once the smooth scroll has landed, or after a moment when it stopped short. */
+function settled(): Promise<void> {
+	return new Promise((resolve) => {
+		const done = () => {
+			window.removeEventListener("scrollend", done);
+			clearTimeout(giveUp);
+			resolve();
+		};
+		const giveUp = setTimeout(done, 1500);
+		window.addEventListener("scrollend", done, { once: true });
+	});
+}
+
+function read() {
+	const root = rootEl;
+	if (!root || !navEl) return;
+	const line = readingLine(navEl.getBoundingClientRect().bottom, window.scrollY, document.documentElement.scrollHeight, window.innerHeight);
+	const boxes = WEEDS_TABLES.map((t) => layerEl(t)?.getBoundingClientRect());
+	if (boxes.some((b) => b === undefined)) return;
+	const rects = boxes as DOMRect[];
+	let index = layerAt(
+		rects.map((r) => r.top),
+		line,
+	);
+	let along = layerPart(rects[index].top, rects[index].height, line);
+	if (picked) {
+		index = WEEDS_TABLES.indexOf(picked.table);
+		along = 0.5;
+	}
+	at = index;
+	part = along;
+	if (index + along > 0.15) fresh = false;
+	if (picked) {
+		litRow = picked;
+		return;
+	}
+	const table = WEEDS_TABLES[index];
+	const rows = opened[table] ? [...(layerEl(table)?.querySelectorAll<HTMLElement>(".rows tbody tr") ?? [])] : [];
+	const i = rowAtLine(
+		rows.map((r) => r.getBoundingClientRect().bottom),
+		line,
+	);
+	const field = i === -1 ? undefined : rows[i].dataset.field;
+	litRow = field === undefined ? null : { table, field };
+}
+
 $effect(() => {
-	if (!clipRoot) return;
-	let live = true;
-	loadClips(clipRoot)
-		.then((m) => {
-			if (live) manifest = m;
-		})
-		.catch(() => {});
+	if (!rootEl) return;
+	let raf = 0;
+	const onScroll = () => {
+		if (!raf)
+			raf = requestAnimationFrame(() => {
+				raf = 0;
+				read();
+			});
+	};
+	// A row picked by a click stays lit until the reader scrolls on their own.
+	const release = () => {
+		picked = null;
+		onScroll();
+	};
+	const onKey = (e: KeyboardEvent) => {
+		if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key) && e.target === document.body) release();
+	};
+	read();
+	window.addEventListener("scroll", onScroll, { passive: true });
+	window.addEventListener("resize", onScroll);
+	window.addEventListener("wheel", release, { passive: true });
+	window.addEventListener("touchmove", release, { passive: true });
+	window.addEventListener("keydown", onKey);
+	// Opening a layer, a landing answer or a filter changes the page's height under the line.
+	const seen = new ResizeObserver(onScroll);
+	seen.observe(rootEl);
 	return () => {
-		live = false;
+		window.removeEventListener("scroll", onScroll);
+		window.removeEventListener("resize", onScroll);
+		window.removeEventListener("wheel", release);
+		window.removeEventListener("touchmove", release);
+		window.removeEventListener("keydown", onKey);
+		seen.disconnect();
+		if (raf) cancelAnimationFrame(raf);
 	};
 });
 
-const answer = $derived(answers[active]);
-// An org's Projects tab lists its projects; every other table is its attributes.
-const list = $derived(answer?.projects);
-// Undefined when the pressed name is no platform of this answer: no row matches it.
-const sourceId = $derived(source === null ? null : answer?.platforms.find((p) => p.name === source)?.id);
-const rows = $derived(list ? suppliedBy(filterRows(list.rows, list.columns, query), sourceId) : []);
-const attributes = $derived(answer ? filterAttributes(answer.attributes, attributeLabel, query) : []);
-const filledCount = $derived(answer ? answer.attributes.filter((a) => a.filled > 0).length : 0);
-// The scroll line walks the lit table's rows while the stage is pinned.
-const line = $derived(pinned ? lineFor(progress, WEEDS_TABLES.indexOf(active), WEEDS_TABLES.length) : null);
-const fetchClip = $derived(manifest && clipRoot ? manifest.clips[FETCH_CLIP] : undefined);
-const open = $derived(
-	tab === "orgs" && active === "projects" && onopenproject
-		? {
-				column: "projectName",
-				on: (row: WeedsRow) => {
-					const key = row.projectKey;
-					if (typeof key === "string") onopenproject(key, typeof row.projectName === "string" ? row.projectName : undefined);
-				},
-			}
-		: undefined,
-);
+$effect(() => {
+	onactive?.(at);
+});
+
+// Layers.
+async function toggle(table: WeedsTableName) {
+	const wasOpen = !!opened[table];
+	if (wasOpen) {
+		const { [table]: _shut, ...rest } = opened;
+		opened = rest;
+	} else {
+		opened = { ...opened, [table]: true };
+		everOpened = true;
+	}
+	picked = null;
+	await tick();
+	const el = layerEl(table);
+	// A closed layer whose head the strip now covers comes back into view.
+	if (wasOpen && el && el.getBoundingClientRect().top < dockTop()) goTo(el, dockTop() + 10);
+	read();
+}
+
+async function pick(table: WeedsTableName) {
+	if (query && shownIn(table).length === 0) query = "";
+	opened = { ...opened, [table]: true };
+	everOpened = true;
+	picked = null;
+	await tick();
+	const el = layerEl(table);
+	if (el) goTo(el, dockTop() + 10);
+	read();
+}
+
+async function pickCell(table: WeedsTableName, field: string) {
+	opened = { ...opened, [table]: true };
+	everOpened = true;
+	picked = { table, field };
+	await tick();
+	const row = rowEl(picked);
+	if (row) {
+		// The row's middle lands on the reading line.
+		goTo(row, dockTop() + 160 - row.offsetHeight / 2);
+		row.focus({ preventScroll: true });
+	}
+	read();
+}
+
+/** The lesson's pick: resolves once the smooth scroll has landed, or given up. */
+export async function lessonPick(table: WeedsTableName): Promise<void> {
+	await pick(table);
+	await settled();
+}
+
+export function litTable(): WeedsTableName {
+	return WEEDS_TABLES[at];
+}
+
+/** The page y at which the section's head reaches the nav: where the ledger has landed and the layers begin to dock. */
+export function stagePin(): number | null {
+	return rootEl ? rootEl.getBoundingClientRect().top + window.scrollY - chrome() : null;
+}
 
 function barKeydown(e: KeyboardEvent) {
 	if (e.key === "Escape") {
@@ -262,141 +296,107 @@ function barKeydown(e: KeyboardEvent) {
 		e.preventDefault();
 	}
 }
+
+const progress = $derived(Math.min(WEEDS_TABLES.length - 1, at + part));
+const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 </script>
 
-<div class="weeds-track" style:--weeds-n={WEEDS_TABLES.length} bind:this={trackEl}>
-<div class="weeds-pin" class:pinned style:--head-h="{headH}px" bind:this={pinEl}>
-{#if head}
-	<div class="weeds-head" bind:clientHeight={headH}>{@render head()}</div>
-{/if}
-<div class="weeds-lean">
-<section class="weeds-stage" aria-label={m.ww_rating_weeds()}>
-	<WeedsTabs {active} onselect={pick} panelId={PANEL_ID} {progress} {fresh} />
+<div class="weeds" bind:this={rootEl}>
+	{#if head}
+		<div class="weeds-head">{@render head()}</div>
+	{/if}
+	<div class="weeds-lean">
+		<section class="weeds-stage" aria-label={m.ww_rating_weeds()} style:--dock-top="calc(var(--host-chrome, 5rem) + {navH}px)">
+			<nav class="nav" aria-label={m.ww_rating_weeds()} bind:this={navEl} bind:clientHeight={navH}>
+				<WeedsTabs active={WEEDS_TABLES[at]} onselect={pick} {progress} {fresh} />
+			</nav>
 
-	<form class="weeds-bar" role="search" onsubmit={(e) => e.preventDefault()}>
-		<div class="bar-art wide" aria-hidden="true">
-			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-			{@html WeedsBarArt}
-		</div>
-		<div class="bar-art phone" aria-hidden="true">
-			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-			{@html WeedsBarPhoneArt}
-		</div>
-		<input
-			type="search"
-			class="bar-input"
-			placeholder={m.ww_rating_weeds_filter_placeholder()}
-			aria-label={m.ww_rating_weeds_filter_label({ table: TABLE_LABELS[active].toLowerCase() })}
-			bind:value={query}
-			onkeydown={barKeydown}
-		/>
-		{#if query}
-			<button type="button" class="bar-clear" aria-label={m.ww_rating_weeds_filter_clear()} onclick={() => (query = "")}>
-				<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2 8 8M8 2 2 8" /></svg>
-			</button>
-		{/if}
-		<button type="submit" class="bar-submit" aria-label={m.ww_rating_weeds_filter_submit()}></button>
-	</form>
+			<form class="weeds-bar" role="search" onsubmit={(e) => e.preventDefault()}>
+				<div class="bar-art wide" aria-hidden="true">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+					{@html WeedsBarArt}
+				</div>
+				<div class="bar-art phone" aria-hidden="true">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+					{@html WeedsBarPhoneArt}
+				</div>
+				<input
+					type="search"
+					class="bar-input"
+					placeholder={m.ww_rating_weeds_filter_placeholder()}
+					aria-label={m.ww_rating_weeds_filter_label()}
+					bind:value={query}
+					onkeydown={barKeydown}
+				/>
+				{#if query}
+					<button type="button" class="bar-clear" aria-label={m.ww_rating_weeds_filter_clear()} onclick={() => (query = "")}>
+						<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2 8 8M8 2 2 8" /></svg>
+					</button>
+				{/if}
+				<button type="submit" class="bar-submit" aria-label={m.ww_rating_weeds_filter_submit()}></button>
+			</form>
 
-	<div id={PANEL_ID} class="panel" role="tabpanel" aria-labelledby="weeds-tab-{active}" aria-busy={!!loading[active]}>
-		{#if answer}
-			<WeedsSources platforms={answer.platforms} attributes={answer.attributes} table={active} bind:pressed={source} />
-			{#if list && list.rows.length === 0}
-				<div class="state">
-					<WeedsCount count={0} text={m.ww_rating_weeds_rows({ count: 0 })} />
-					<p class="state-line">{m.ww_rating_weeds_empty()}</p>
-				</div>
-			{:else if list}
-				<WeedsProjects columns={list.columns} {rows} filled={list.filled} {open} />
-				<div class="foot">
-					<p class="count" aria-live="polite">
-						{#if query || source !== null}
-							<WeedsCount count={rows.length} text={m.ww_rating_weeds_rows_filtered({ shown: rows.length, total: list.rows.length })} />
-						{:else if list.more}
-							<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows_capped({ count: list.rows.length })} />
-						{:else}
-							<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows({ count: list.rows.length })} />
-						{/if}
-					</p>
-				</div>
-			{:else}
-				<div class="split" class:reading>
-					<WeedsTable {attributes} {line} sweep={active} only={source} bind:active={row} />
-					<WeedsPanel attribute={attributes[row]} table={active} platforms={answer.platforms} named={answer.named} {whoOrg} lands={answer.lands} {whereLand} bind:open={reading} />
-				</div>
-				<div class="foot">
-					<p class="count" aria-live="polite">
-						<WeedsCount count={filledCount} text={m.ww_rating_weeds_attributes_filled({ filled: filledCount, count: answer.attributes.length })} />
-					</p>
-				</div>
+			<div class="tools">
+				<WeedsSources {platforms} attributes={everyAttribute} bind:pressed={source} />
+				<ul class="key" aria-label={m.ww_rating_weeds_key_label()}>
+					<li class="k-published"><i></i>{m.ww_rating_weeds_state_published()}</li>
+					<li class="k-partial"><i></i>{m.ww_rating_weeds_state_partial()}</li>
+					<li class="k-missing"><i></i>{m.ww_rating_weeds_state_missing()}</li>
+				</ul>
+				{#if counts && missingCount !== null}
+					<div class="switch" role="group" aria-label={m.ww_rating_weeds_show_label()}>
+						<button type="button" aria-pressed={!missingOnly} onclick={() => (missingOnly = false)}>{m.ww_rating_weeds_show_all({ count: counts.possible })}</button>
+						<button type="button" aria-pressed={missingOnly} onclick={() => (missingOnly = true)}>{m.ww_rating_weeds_show_missing({ count: missingCount })}</button>
+					</div>
+				{/if}
+			</div>
+
+			{#if !everOpened}
+				<p class="hint">{m.ww_rating_weeds_hint()}</p>
 			{/if}
-		{:else if failed[active]}
-			<div class="state">
-				<p class="state-line">{m.ww_rating_weeds_failed()}</p>
-				<button type="button" class="retry" onclick={() => void load(active)}>{m.ww_rating_weeds_retry()}</button>
+
+			<div class="layers">
+				{#each WEEDS_TABLES as table (table)}
+					{@const shown = shownIn(table)}
+					<WeedsLayer
+						{table}
+						answer={answers[table]}
+						failed={!!failed[table]}
+						{shown}
+						open={!!opened[table]}
+						lit={litRow?.table === table ? litRow.field : null}
+						only={source}
+						empty={missingOnly && !!answers[table] && shown.length === 0 && query === ""}
+						withExtras={!missingOnly}
+						rows={table === "projects" ? projectRows : undefined}
+						ontoggle={() => void toggle(table)}
+						oncell={(field) => void pickCell(table, field)}
+						onretry={() => void load(table)}
+						{whoOrg}
+						{whereLand}
+						onopenproject={tab === "orgs" && table === "projects" ? onopenproject : undefined}
+					/>
+				{/each}
 			</div>
-		{:else if fetchClip && clipRoot}
-			<div class="digging" aria-label={m.ww_rating_weeds_digging()}>
-				<FrameClipPlayer root={clipRoot} clip={FETCH_CLIP} facts={fetchClip} loop />
-			</div>
-		{:else}
-			<p class="note">{m.ww_rating_weeds_digging()}</p>
-		{/if}
+		</section>
 	</div>
-</section>
-</div>
-</div>
-<div class="run" aria-hidden="true" bind:this={runEl}></div>
 </div>
 
 <style>
-	/* One step of page scroll per tab; the run below the pin is the other
-	   N - 1 steps, so the pin holds for exactly that long. The nav above is
-	   5rem and sticky, so the pin holds under it. */
-	.weeds-track {
-		--weeds-step: clamp(320px, 60vh, 640px);
+	.weeds {
 		--stage-top: var(--host-chrome, 5rem);
 		position: relative;
 		z-index: 6;
 		width: 100%;
-		/* A new tab's table changes the stage's height; left to anchor on the
-		   run below it, the browser would scroll the page by that growth, and
-		   the scroll would read the next tab from it. */
-		overflow-anchor: none;
 	}
 
-	/* The whole scene holds still while the scroll walks the tabs: the head,
-	   the stage and whatever ground the host paints on the pin. It fills the
-	   screen under the nav, so nothing behind it shows moving; a short screen
-	   still gets the stage's 520px floor under the head. */
-	.weeds-pin {
-		position: sticky;
-		top: var(--stage-top);
-		height: max(calc(100dvh - var(--stage-top)), calc(var(--head-h) + 520px));
-		display: flex;
-		flex-direction: column;
-	}
-
-	.weeds-head {
-		flex: none;
-	}
-
-	/* The page sets --stage-room when a tally stands beside the stage: the
-	   stage gives it the column and leans only half that way, so it still
-	   reads as the page's centre under the head. Which side is the page's
-	   call; it flips these paddings to match. */
+	/* The page sets --stage-room when a tally stands beside the layers: they
+	   give it the column and lean only half that way, so they still read as
+	   the page's centre under the head. */
 	.weeds-lean {
-		flex: 1 1 0;
-		min-height: 0;
 		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
 		padding-right: var(--stage-room, 0px);
 		padding-left: calc(var(--stage-room, 0px) / 2);
-	}
-
-	.run {
-		height: calc((var(--weeds-n) - 1) * var(--weeds-step));
 	}
 
 	.weeds-stage {
@@ -404,18 +404,123 @@ function barKeydown(e: KeyboardEvent) {
 		--tab-h: clamp(44px, 3.4vw, 56px);
 		width: 100%;
 		max-width: var(--card-max);
-		/* The table takes what the pin leaves below the tabs and the bar, and
-		   scrolls inside. */
-		flex: 0 1 auto;
-		min-height: 0;
 		margin: 0 auto;
-		padding: calc(var(--tab-h) * 1.2) clamp(16px, 3vw, 40px) clamp(32px, 5vh, 72px);
+		padding: 0 clamp(16px, 3vw, 40px) clamp(32px, 5vh, 72px);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
 		font-family: var(--rt-font-web);
 		color: var(--rtvr-on-dark);
+	}
+
+	.weeds-stage > :global(*) {
+		min-width: 0;
+	}
+
+	/* Docked flush under the site's nav. Opaque, and its floor reaches a pixel past its foot, so a layer scrolling under it
+	   never shows through a fractional seam. */
+	.nav {
+		position: sticky;
+		top: var(--stage-top);
+		z-index: 5;
+		margin: 0 calc(clamp(16px, 3vw, 40px) * -1);
+		padding: 8px clamp(16px, 3vw, 40px) 6px;
+		background: var(--rtvr-ink);
+		box-shadow: 0 1px 0 var(--rtvr-ink);
+	}
+
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px 18px;
+	}
+
+	.tools > :global(.sources) {
+		margin: 0;
+	}
+
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 14px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 13px;
+		color: color-mix(in srgb, var(--rtvr-on-dark) 66%, transparent);
+	}
+
+	.key li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.key i {
+		width: 14px;
+		height: 14px;
+		box-sizing: border-box;
+		border: 1px solid var(--color-gold-shard);
+		background: var(--color-gold-shard);
+	}
+
+	.key .k-partial i {
+		background: linear-gradient(90deg, color-mix(in srgb, var(--color-gold-shard) 50%, transparent) 50%, transparent 50%);
+	}
+
+	.key .k-missing i {
+		background: transparent;
+		border: 1px dashed color-mix(in srgb, var(--rtvr-on-dark) 62%, transparent);
+	}
+
+	.switch {
+		display: inline-flex;
+		border: 1px solid var(--color-gold-bar);
+		border-radius: 3px;
+		background: color-mix(in srgb, #000 88%, transparent);
+	}
+
+	.switch button {
+		padding: 8px 14px;
+		border: 0;
+		background: none;
+		color: var(--rtvr-on-dark);
+		font: 14px var(--rt-font-web);
+		cursor: pointer;
+	}
+
+	.switch button[aria-pressed="true"] {
+		background: var(--color-gold-shard);
+		color: var(--rtvr-ink);
+		font-weight: 600;
+	}
+
+	.switch button:focus-visible {
+		outline: 2px solid var(--rtvr-on-dark);
+		outline-offset: -2px;
+	}
+
+	.hint {
+		margin: 0;
+		font-size: 14px;
+		color: var(--rtvr-on-dark);
+	}
+
+	.layers {
+		display: grid;
+		gap: 14px;
+		min-width: 0;
+	}
+
+	/* Under 1100px the tally is a strip fixed at the screen's foot (WeedsTally's own breakpoint); the last layer ends above it. */
+	@media (max-width: 1099px) {
+		.weeds {
+			box-sizing: border-box;
+			padding-bottom: calc(60px + max(8px, env(safe-area-inset-bottom, 0px)));
+		}
 	}
 
 	/* The bar's art is 685.4 × 49.1; the input and the button sit on its two panels. */
@@ -534,160 +639,6 @@ function barKeydown(e: KeyboardEvent) {
 	.bar-submit:focus-visible {
 		outline: 2px solid var(--color-gold-bar);
 		outline-offset: 1px;
-	}
-
-	.panel {
-		width: 100%;
-		min-width: 0;
-		min-height: calc(var(--tab-h) * 3);
-		flex: 0 1 auto;
-		display: flex;
-		flex-direction: column;
-	}
-
-	/* The panel explains the table's active row: its gist stacked above it on a
-	   narrow screen, so a change shows at once; beside it from 1024px, where the
-	   table scrolls inside the pin and the panel holds still. */
-	.split {
-		flex: 0 1 auto;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-
-	.split > :global(.weeds-panel) {
-		order: -1;
-		flex: none;
-	}
-
-	/* Opened, the whole panel takes the table's room and scrolls inside it. The
-	   stage's breathing room shrinks too, so the table under the gist keeps its rows. */
-	@media (max-width: 1023px) {
-		.weeds-stage {
-			gap: 10px;
-			padding-top: 14px;
-			padding-bottom: 12px;
-		}
-
-		.panel > .foot {
-			margin-top: 6px;
-			padding-top: 6px;
-		}
-
-		.split.reading > :global(.weeds-frame) {
-			display: none;
-		}
-
-		.split.reading > :global(.weeds-panel) {
-			flex: 0 1 auto;
-			min-height: 0;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.split {
-			flex-direction: row;
-			gap: 22px;
-		}
-
-		.split > :global(.weeds-frame) {
-			flex: 1 1 0;
-			min-width: 0;
-		}
-
-		.split > :global(.weeds-panel) {
-			order: 0;
-			flex: 0 0 clamp(280px, 32%, 380px);
-			align-self: flex-start;
-			max-height: 100%;
-		}
-	}
-
-	.note {
-		margin: 8px 0 0;
-		color: color-mix(in srgb, var(--rtvr-on-dark) 65%, transparent);
-		font-size: 14px;
-	}
-
-	/* Under the table: the count, divided from the rows by a gold hairline. */
-	.foot {
-		flex: none;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px 22px;
-		margin-top: 10px;
-		padding-top: 10px;
-		border-top: 1px solid color-mix(in srgb, var(--color-gold-bar) 30%, transparent);
-	}
-
-	.count {
-		margin: 0;
-	}
-
-	/* A tab with no table to show: one card in the measure sticker's dress, so the
-	   state reads as an answer, not a leftover line. */
-	.state {
-		align-self: flex-start;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 10px;
-		max-width: min(100%, 640px);
-		box-sizing: border-box;
-		margin-top: 6px;
-		padding: 14px 18px 16px;
-		background: var(--rtvr-ink);
-		border: 2px solid var(--color-gold-shard);
-		border-radius: 3px;
-		box-shadow: 2px 3px 6px rgb(12 8 1 / 0.4);
-		--count-h: 30px;
-	}
-
-	.state-line {
-		margin: 0;
-		color: var(--rtvr-on-dark);
-		font-family: var(--rt-font-web);
-		font-size: 15px;
-	}
-
-	.retry {
-		padding: 6px 14px;
-		border: 1px solid var(--color-gold-bar);
-		border-radius: 3px;
-		background: transparent;
-		color: var(--color-gold-bar);
-		font: 600 13px var(--rt-font-web);
-		letter-spacing: 0.04em;
-		cursor: pointer;
-	}
-
-	.retry:hover {
-		background: color-mix(in srgb, var(--color-gold-bar) 14%, transparent);
-	}
-
-	.retry:focus-visible {
-		outline: 2px solid var(--color-gold-bar);
-		outline-offset: 2px;
-	}
-
-	.digging {
-		display: grid;
-		place-items: center;
-		padding: 12px 0;
-		overflow: hidden;
-	}
-
-	.digging :global(.frame-clip) {
-		max-width: 100%;
-	}
-
-	@media (max-width: 860px) {
-		.weeds-stage {
-			padding-left: 16px;
-			padding-right: 16px;
-		}
 	}
 
 	/* On a phone the transparent controls take the bar's full 44px height;

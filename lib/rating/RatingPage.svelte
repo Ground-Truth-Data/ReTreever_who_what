@@ -79,9 +79,9 @@ let {
 	feedbackAddress?: string;
 } = $props();
 
-// The tally reads the lit tab from the weeds and shows only while the reader
-// is in the weeds: from the moment "Truth is in the weeds" pins under the nav,
-// or the hero's number starts down into it, until the track's end rises above
+// The tally reads the lit layer from the weeds and shows only while the reader
+// is in the weeds: from the moment "Truth is in the weeds" reaches the nav,
+// or the hero's number starts down into it, until the layers' end rises above
 // the viewport's middle. Any earlier and it floats over the hills. The
 // observer gates the scroll work.
 let litIndex = $state(0);
@@ -132,8 +132,8 @@ $effect(() => {
 // once the real number has gone under the nav, and turns light once its own
 // top is past the crest of the hills, which is where the dark begins.
 // With motion allowed the number never rides: from the page's top until the
-// stage pins it leaves the hero for the ledger's number (the phone strip's
-// under 1100px), `land` says how far, and the ledger rises with the stage.
+// lockup reaches the nav it leaves the hero for the ledger's number (the phone
+// strip's under 1100px), `land` says how far, and the ledger rises with the page.
 let pageEl = $state<HTMLElement | null>(null);
 let following = $state(false);
 let overSoil = $state(false);
@@ -155,7 +155,7 @@ $effect(() => {
 		const chrome = parseFloat(root.getPropertyValue("--host-chrome"));
 		return Number.isFinite(chrome) ? chrome : 5 * parseFloat(root.fontSize);
 	};
-	// The lockup pins with the weeds, so its unpinned top is read off the soil it opens.
+	// The lockup scrolls with the page; its top is read off the soil it opens.
 	const bandTop = () => soil.getBoundingClientRect().top + parseFloat(getComputedStyle(soil).paddingTop);
 	const read = () => {
 		raf = 0;
@@ -177,14 +177,13 @@ $effect(() => {
 			lastHead = head;
 			page.style.setProperty("--dig-head-h", `${Math.round(head)}px`);
 		}
-		// The ledger stands under the pinned head, raised only as far as the window's foot needs.
+		// The ledger docks under the nav; until the lockup has scrolled past, it stands just under the lockup, riding the page up.
 		const ledger = page.querySelector<HTMLElement>(".tally.corner");
 		if (ledger) {
-			const head = page.querySelector<HTMLElement>(".weeds-head")?.offsetHeight ?? 0;
-			const top = Math.max(nav + 12, Math.min(nav + head + 24, window.innerHeight - 16 - ledger.offsetHeight));
+			const top = nav + 12;
+			const headBottom = page.querySelector<HTMLElement>(".weeds-head")?.getBoundingClientRect().bottom ?? 0;
 			page.style.setProperty("--ledger-top", `${Math.round(top)}px`);
-			// Until the stage pins, the ledger stands where it will pin, so it rises into view with the table.
-			ledger.style.translate = travels && pin !== null && window.scrollY < pin ? `0 ${Math.round(pin - window.scrollY)}px` : "";
+			ledger.style.translate = `0 ${Math.round(Math.max(0, headBottom + 24 - top))}px`;
 		}
 		following = !travels && shown && number !== null && number.getBoundingClientRect().bottom <= nav;
 		const followerTop = Math.min(nav + 12, bandTop() - body + run);
@@ -197,7 +196,6 @@ $effect(() => {
 	onScroll();
 	window.addEventListener("scroll", onScroll, { passive: true });
 	window.addEventListener("resize", onScroll);
-	// The head compacts on a transition once pinned; a reader who stops scrolling mid-shrink still gets the ledger's final top.
 	const headSize = new ResizeObserver(onScroll);
 	const headEl = page.querySelector<HTMLElement>(".weeds-head");
 	if (headEl) headSize.observe(headEl);
@@ -547,7 +545,7 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 	{/snippet}
 
 	{#if weedsHref}
-		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {clipRoot} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} whereLand={routes.whereLand} />
+		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} whereLand={routes.whereLand} />
 		{#if tally}
 			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} traceHref={scoreHref} name={record?.name} {counts} />
 		{/if}
@@ -968,17 +966,6 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 		padding: clamp(28px, 5vh, 56px) var(--pad) clamp(18px, 3vh, 36px);
 		transition: padding 220ms ease-out;
 		container-type: inline-size;
-	}
-
-	/* Pinned over the weeds, the lockup compacts so the table gets the room;
-	   above the pin it reads at full size. */
-	:global(.weeds-pin.pinned) .soil-band {
-		padding-top: 10px;
-		padding-bottom: 6px;
-	}
-
-	:global(.weeds-pin.pinned) .lockup {
-		--lockup-h: calc(var(--lockup-fit) * 0.57);
 	}
 
 	/* Three columns, the shovel alone in the middle one: the words on each

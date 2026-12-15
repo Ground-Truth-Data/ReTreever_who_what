@@ -47,6 +47,7 @@ let {
 	</section>
 
 	<div class="underground" class:has-tally={hasTally} bind:this={undergroundEl}>
+		<div class="roots" aria-hidden="true"></div>
 		{@render underground()}
 	</div>
 	{@render after?.()}
@@ -115,29 +116,35 @@ let {
 
 	/* Below the grass the page is underground: one ground picture, drawn once
 	   and never mirrored or repeated, under the lockup and the weeds; a wash
-	   of the page's dark keeps the stickers and the tabs legible on it. It is
-	   as wide as the page and at least as tall as the pinned scene (a screen,
-	   or the pin's 520px floor under the head), so a narrow screen crops its
-	   sides. */
+	   of the page's dark keeps the stickers and the tabs legible on it. The
+	   picture is fixed to the window, so the roots hold still while the layers
+	   scroll over them; the clip keeps it inside the underground, and only it,
+	   so the tally's fixed card is never cut. */
 	.underground {
-		--ground-w: max(100%, calc(max(100dvh, 860px) * 986 / 712));
 		position: relative;
+		isolation: isolate;
 		margin-top: calc(var(--soil-overlap) * -1);
 		padding-top: var(--soil-overlap);
 	}
 
-	/* The weeds pin paints the same ground, shifted by where it starts, so
-	   it is seamless until it pins and then holds still while the tabs walk. */
-	.underground,
-	.underground :global(.weeds-pin) {
-		background:
-			linear-gradient(rgb(11 17 9 / 0.3), rgb(11 17 9 / 0.3)),
-			var(--art-ground) center var(--soil-y, 0px) / var(--ground-w) auto no-repeat,
-			#0b1109;
+	.roots {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		clip-path: inset(0);
 	}
 
-	.underground :global(.weeds-pin) {
-		--soil-y: calc(var(--soil-overlap) * -1);
+	.roots::before {
+		content: "";
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			linear-gradient(rgb(11 17 9 / 0.3), rgb(11 17 9 / 0.3)),
+			var(--art-ground) center top / cover no-repeat,
+			#0b1109;
 	}
 
 	/* The tally stands in the left margin from 1100px up (WeedsTally's own
@@ -151,15 +158,6 @@ let {
 		.underground.has-tally :global(.weeds-lean) {
 			padding-left: var(--stage-room);
 			padding-right: calc(var(--stage-room) / 2);
-		}
-	}
-
-	/* Under 1100px the tally is a strip fixed at the screen's foot; the pinned
-	   stage ends above it. 48px + its bottom padding is WeedsTally's `.strip`. */
-	@media (max-width: 1099px) {
-		.underground.has-tally :global(.weeds-pin) {
-			box-sizing: border-box;
-			padding-bottom: calc(48px + max(8px, env(safe-area-inset-bottom, 0px)));
 		}
 	}
 

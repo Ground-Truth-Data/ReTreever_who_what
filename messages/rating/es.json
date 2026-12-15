@@ -49,10 +49,9 @@
 	"ww_rating_explore_map": "Explore el mapa",
 	"ww_rating_weeds": "La maleza",
 	"ww_rating_weeds_filter_placeholder": "Filtrar estas filas…",
-	"ww_rating_weeds_filter_label": "Filtrar las filas de {table}",
+	"ww_rating_weeds_filter_label": "Filtrar los atributos",
 	"ww_rating_weeds_filter_clear": "Borrar el filtro",
 	"ww_rating_weeds_filter_submit": "Filtrar",
-	"ww_rating_weeds_empty": "Aún no hay nada aquí.",
 	"ww_rating_weeds_failed": "No se pudo cargar esta tabla.",
 	"ww_rating_weeds_retry": "Reintentar",
 	"ww_rating_weeds_digging": "Excavando…",
@@ -62,10 +61,25 @@
 	"ww_rating_weeds_source_fills": "{filled} de {count}",
 	"ww_rating_weeds_points_of": "{scored} de {available}",
 	"ww_rating_weeds_col_attribute": "Atributo",
-	"ww_rating_weeds_col_value": "Valor",
-	"ww_rating_weeds_withheld": "Publicado, no se muestra",
 	"ww_rating_weeds_filled_of": "en {filled} de {records}",
-	"ww_rating_weeds_attributes_filled": "{filled} de {count} atributos completos",
+	"ww_rating_weeds_attributes_filled": "{filled} de {count} atributos publicados",
+	"ww_rating_weeds_its_claims": "Sus declaraciones",
+	"ww_rating_weeds_state_published": "Publicado",
+	"ww_rating_weeds_state_partial": "En algunos registros",
+	"ww_rating_weeds_state_missing": "Falta",
+	"ww_rating_weeds_cell_label": "{name}: {state}, {earned} de {available} puntos",
+	"ww_rating_weeds_dig_in": "Excavar",
+	"ww_rating_weeds_close": "Cerrar",
+	"ww_rating_weeds_show_all": "Todos {count}",
+	"ww_rating_weeds_show_missing": "Faltan {count}",
+	"ww_rating_weeds_show_label": "Qué atributos mostrar",
+	"ww_rating_weeds_key_label": "Qué significan las celdas",
+	"ww_rating_weeds_nothing_missing": "No falta nada en esta capa.",
+	"ww_rating_weeds_hint": "Excava una capa para ver qué se publicó.",
+	"ww_rating_weeds_col_published": "Lo que se publicó",
+	"ww_rating_weeds_not_published": "No publicado",
+	"ww_rating_weeds_lands": "La tierra que mapeó",
+	"ww_rating_weeds_its_projects": "Sus proyectos",
 	"ww_rating_table_projects": "Proyectos",
 	"ww_rating_table_crop": "Especies",
 	"ww_rating_table_planting": "Plantación",
@@ -374,82 +388,6 @@
 	"ww_rating_stakeholder_role_researcher": "Investigador",
 	"ww_rating_stakeholder_role_sponsor": "Patrocinador",
 	"ww_rating_stakeholder_role_supplier": "Proveedor",
-	"ww_rating_panel_label": "Sobre este atributo",
-	"ww_rating_panel_idle": "Desplázate o toca una fila para ver cuánto vale.",
-	"ww_rating_panel_tell_more": "Más sobre esto",
-	"ww_rating_panel_back": "Volver a la tabla",
-	"ww_rating_panel_points": "puntos",
-	"ww_rating_panel_filled": "Completado en {filled} de {records}",
-	"ww_rating_panel_filled_by": "Completado por",
-	"ww_rating_panel_open": [
-		{
-			"declarations": [
-				"input points",
-				"input n",
-				"local nPlural = n: plural"
-			],
-			"selectors": [
-				"nPlural"
-			],
-			"match": {
-				"nPlural=one": "{points} punto sin ganar.",
-				"nPlural=*": "{points} puntos sin ganar."
-			}
-		}
-	],
-	"ww_rating_panel_open_blank": [
-		{
-			"declarations": [
-				"input points",
-				"input blank",
-				"input records",
-				"input n",
-				"local nPlural = n: plural"
-			],
-			"selectors": [
-				"nPlural"
-			],
-			"match": {
-				"nPlural=one": "{points} punto sin ganar: {blank} de {records} lo dejaron en blanco.",
-				"nPlural=*": "{points} puntos sin ganar: {blank} de {records} lo dejaron en blanco."
-			}
-		}
-	],
-	"ww_rating_panel_open_projects": [
-		{
-			"declarations": [
-				"input points",
-				"input without",
-				"input projects",
-				"input n",
-				"local nPlural = n: plural"
-			],
-			"selectors": [
-				"nPlural"
-			],
-			"match": {
-				"nPlural=one": "{points} punto sin ganar: falta en {without} de {projects}.",
-				"nPlural=*": "{points} puntos sin ganar: falta en {without} de {projects}."
-			}
-		}
-	],
-	"ww_rating_panel_unfilled": [
-		{
-			"declarations": [
-				"input points",
-				"input n",
-				"local nPlural = n: plural"
-			],
-			"selectors": [
-				"nPlural"
-			],
-			"match": {
-				"nPlural=one": "Aún no publicado. Vale {points} punto.",
-				"nPlural=*": "Aún no publicado. Vale {points} puntos."
-			}
-		}
-	],
-	"ww_rating_panel_full": "Puntos completos.",
 	"ww_rating_panel_withheld": "Se mantiene privado. Cuenta para la puntuación, pero nunca lo mostramos.",
 	"ww_rating_panel_n_project": [
 		{
@@ -645,24 +583,7 @@
 	],
 	"ww_rating_panel_who_does_what": "Quién hace qué",
 	"ww_rating_panel_no_role": "sin rol indicado",
-	"ww_rating_panel_not_published": "no publicado",
 	"ww_rating_panel_more": "y {count} más",
-	"ww_rating_panel_trees_a_year": [
-		{
-			"declarations": [
-				"input count",
-				"input n",
-				"local nPlural = n: plural"
-			],
-			"selectors": [
-				"nPlural"
-			],
-			"match": {
-				"nPlural=one": "{count} árbol al año",
-				"nPlural=*": "{count} árboles al año"
-			}
-		}
-	],
 	"ww_rating_panel_trees": [
 		{
 			"declarations": [
@@ -697,7 +618,6 @@
 		}
 	],
 	"ww_rating_panel_on_map": "Se muestra en el mapa, no en esta tabla.",
-	"ww_rating_panel_see_on_map": "Verlo en el mapa",
 	"ww_rating_panel_land_on_map": "{name}, en el mapa",
 	"ww_rating_panel_no_shape": [
 		{

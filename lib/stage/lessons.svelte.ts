@@ -203,7 +203,7 @@ export type RatingDoors = {
 	number: () => HTMLElement | null;
 	dog: () => HTMLElement | null;
 	nudge: () => void;
-	/** The page y where the weeds stage pins; null without weeds. */
+	/** The page y where the weeds section reaches the nav; null without weeds. */
 	weedsPin: () => number | null;
 	litTable: () => WeedsTable;
 	tab: (table: WeedsTable) => HTMLElement | null;

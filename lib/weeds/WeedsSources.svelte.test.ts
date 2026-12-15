@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WeedsSources, { MARKS } from "./WeedsSources.svelte";
-import type { WeedsAttribute, WeedsTable } from "../whoWhatTypes";
+import type { WeedsAttribute } from "../whoWhatTypes";
 
 const attr = (field: string, filled: number, sources: string[]): WeedsAttribute => ({
 	field,
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function legend(more: { platforms?: typeof platforms } = {}) {
-	const state = $state({ pressed: null as string | null, table: "land" as WeedsTable });
+	const state = $state({ pressed: null as string | null });
 	const target = document.createElement("div");
 	document.body.append(target);
 	app = mount(WeedsSources, {
@@ -43,9 +43,6 @@ function legend(more: { platforms?: typeof platforms } = {}) {
 		props: {
 			platforms: more.platforms ?? platforms,
 			attributes,
-			get table() {
-				return state.table;
-			},
 			get pressed() {
 				return state.pressed;
 			},
@@ -116,15 +113,6 @@ describe("the legend's chips", () => {
 		click(chips[1]);
 		expect(state.pressed).toBe("Rootbook");
 		expect(pressed(chips)).toEqual(["false", "true"]);
-	});
-
-	it("a change of tab lets the pressed platform go", () => {
-		const { state, chips } = legend();
-		click(chips[1]);
-		state.table = "stakeholders";
-		flushSync();
-		expect(state.pressed).toBeNull();
-		expect(pressed(chips)).toEqual(["false", "false"]);
 	});
 
 	it("an answer with no platform shows no legend", () => {

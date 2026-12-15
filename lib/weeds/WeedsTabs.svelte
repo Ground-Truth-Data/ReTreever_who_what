@@ -2,21 +2,19 @@
 import { WEEDS_TABLES, type WeedsTable } from "../whoWhatTypes";
 import { TABLE_LABELS } from "./tallyMath";
 import { headX } from "./weedsScroll";
-import { m } from "$parent/src/lib/paraglide/messages";
 
 let {
 	active,
 	onselect,
-	panelId,
 	progress = 0,
 	fresh = false,
 }: {
+	/** The layer at the reading line. */
 	active: WeedsTable;
 	onselect: (table: WeedsTable) => void;
-	panelId: string;
-	/** How far the scroll is along the tabs: 0 at the first, n - 1 at the last. */
+	/** How far the reader is down the layers, in tabs: 0 at the first, n - 1 at the last. */
 	progress?: number;
-	/** No scroll into the run yet: the dig line's head tugs toward the next tab. */
+	/** The reader has not scrolled into the layers yet: the dig line's head tugs toward the next tab. */
 	fresh?: boolean;
 } = $props();
 
@@ -34,7 +32,7 @@ let room = $state(0);
 function measure() {
 	const strip = stripEl;
 	if (!strip) return;
-	centres = [...strip.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => t.offsetLeft + t.offsetWidth / 2);
+	centres = [...strip.querySelectorAll<HTMLElement>(".tab")].map((t) => t.offsetLeft + t.offsetWidth / 2);
 	stripW = strip.clientWidth;
 	room = strip.scrollWidth - strip.clientWidth;
 	scrollX = strip.scrollLeft;
@@ -58,27 +56,6 @@ const notches = $derived(
 	centres.map((c, k) => ({ x: c - scrollX, dug: k <= progress + 0.001 })).filter((n) => n.x >= 0 && n.x <= stripW),
 );
 
-function move(from: WeedsTable, step: number) {
-	const i = WEEDS_TABLES.indexOf(from);
-	const next = WEEDS_TABLES[(i + step + WEEDS_TABLES.length) % WEEDS_TABLES.length];
-	onselect(next);
-	(stripEl?.querySelector(`#${tabId(next)}`) as HTMLElement | null)?.focus();
-}
-
-function keydown(e: KeyboardEvent, t: WeedsTable) {
-	if (e.key === "ArrowRight") move(t, 1);
-	else if (e.key === "ArrowLeft") move(t, -1);
-	else if (e.key === "Home") {
-		onselect(WEEDS_TABLES[0]);
-		(stripEl?.querySelector(`#${tabId(WEEDS_TABLES[0])}`) as HTMLElement | null)?.focus();
-	} else if (e.key === "End") {
-		const last = WEEDS_TABLES[WEEDS_TABLES.length - 1];
-		onselect(last);
-		(stripEl?.querySelector(`#${tabId(last)}`) as HTMLElement | null)?.focus();
-	} else return;
-	e.preventDefault();
-}
-
 // On a phone the strip scrolls sideways; the lit tab comes into view clear of
 // the edge fades. The strip alone moves: scrollIntoView would also scroll the
 // page to the strip. At either end the scroll clamps, and that fade goes.
@@ -96,20 +73,16 @@ $effect(() => {
 </script>
 
 <div class="strip-frame" style:--fade-l="{scrollX > 1 ? FADE_L : 0}px" style:--fade-r="{scrollX < room - 1 ? FADE_R : 0}px">
-	<div class="strip" role="tablist" aria-label={m.ww_rating_weeds()} bind:this={stripEl} onscroll={() => (scrollX = stripEl?.scrollLeft ?? 0)}>
+	<div class="strip" bind:this={stripEl} onscroll={() => (scrollX = stripEl?.scrollLeft ?? 0)}>
 		{#each WEEDS_TABLES as t (t)}
 			{@const lit = t === active}
 			<button
 				type="button"
-				role="tab"
 				id={tabId(t)}
 				class="tab"
 				class:lit
-				aria-selected={lit}
-				aria-controls={panelId}
-				tabindex={lit ? 0 : -1}
+				aria-current={lit ? "true" : undefined}
 				onclick={() => onselect(t)}
-				onkeydown={(e) => keydown(e, t)}
 			>
 				<span>{TABLE_LABELS[t]}</span>
 			</button>
@@ -257,7 +230,7 @@ $effect(() => {
 		font: 400 calc(var(--tab-h) * 0.36) var(--rt-font-display);
 	}
 
-	/* theme.css inks and embosses every aria-selected tab as if it sat on gold; this one sits on black. */
+	/* theme.css inks and embosses a tab as if it sat on gold; this one sits on black. */
 	.tab.lit span {
 		color: var(--rt-yellow);
 		text-shadow: none;

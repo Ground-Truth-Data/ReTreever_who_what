@@ -36,35 +36,26 @@ export { mark };
 </script>
 
 <script lang="ts">
-// Under the tabs: where the tab's data comes from, one chip per platform. A
-// pressed chip is the one platform the table then shows the rows of.
-import { untrack } from "svelte";
+// Where the layers' data comes from, one chip per platform. A pressed chip is
+// the one platform whose attributes the layers then show undimmed.
 import { m } from "$parent/src/lib/paraglide/messages";
 import { fullCount } from "./weedsFormat";
 import { safeHref } from "./safeHref";
-import type { WeedsAttribute, WeedsAttributes, WeedsTable } from "../whoWhatTypes";
+import type { WeedsAttribute, WeedsAttributes } from "../whoWhatTypes";
 
 let {
 	platforms,
 	attributes,
-	table,
 	pressed = $bindable(null),
 }: {
 	platforms: WeedsAttributes["platforms"];
-	/** Every attribute of the tab, whatever the bar has narrowed the table to. */
+	/** Every attribute of every layer, whatever the bar has narrowed them to. */
 	attributes: WeedsAttribute[];
-	table: WeedsTable;
 	/** The pressed platform's name; null when none is. */
 	pressed?: string | null;
 } = $props();
 
 const labelId = $props.id();
-
-// A new tab is a new table: no platform is pressed on it yet.
-$effect(() => {
-	void table;
-	untrack(() => (pressed = null));
-});
 
 $effect(() => {
 	for (const p of platforms) if (!MARKS[p.mark]) console.error("weeds: no mark is drawn for platform place", p.mark);

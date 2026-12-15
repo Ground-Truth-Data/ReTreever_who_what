@@ -25,32 +25,45 @@ const attributes = [
 	attr("ProjectTable.projectEndDt", { label: "ww_rating_column_ends", kind: "date", pointsAwarded: null, pointsAvailable: null }),
 ];
 
-const html = (props: { attributes: WeedsAttribute[]; line?: number | null }) => render(WeedsTable, { props }).body.replace(/<!--[\s\S]*?-->/g, "");
+const html = (props: { attributes: WeedsAttribute[]; lit?: string | null; only?: string | null }) =>
+	render(WeedsTable, { props: { caption: "Planting", ...props } }).body.replace(/<!--[\s\S]*?-->/g, "");
 const rowOf = (out: string, field: string) => out.match(new RegExp(`<tr[^>]*data-field="${field.replace(".", "\\.")}"[\\s\\S]*?</tr>`))?.[0] ?? "";
 
-describe("the weeds table, one row per attribute", () => {
-	it("draws every attribute as a row, with its value and points, before any scroll", () => {
+describe("an open layer's rows", () => {
+	it("draws every attribute as a row, with its value and points", () => {
 		const out = html({ attributes });
 		expect(out.match(/<tr[^>]*data-field=/g)).toHaveLength(attributes.length);
 		expect(rowOf(out, "PlantingTable.plantedQty")).toContain("15,000");
 		expect(rowOf(out, "PlantingTable.plantedQty")).toMatch(/993[\s\S]*1,101/);
 		expect(rowOf(out, "PlantingTable.pricePerUnit")).toContain("€10.63");
-		// Nothing waits on the scroll to be seen.
-		expect(out).not.toMatch(/class="[^"]*digging/);
-		expect(out).not.toMatch(/opacity:\s*0/);
 	});
 
-	it("an attribute no record fills is still a row: an empty value and none of its points", () => {
+	it("says how many records publish a value, with the record's own noun agreeing with the count", () => {
+		const out = html({ attributes: [attr("LandTable.landName", { filled: 1, records: 1, example: "Ridge" }), attr("LandTable.hectares", { filled: 2, records: 3, example: 4 })] });
+		const one = rowOf(out, "LandTable.landName").match(/class="in[^"]*">([^<]*)</)?.[1] ?? "";
+		const many = rowOf(out, "LandTable.hectares").match(/class="in[^"]*">([^<]*)</)?.[1] ?? "";
+		expect(one).toMatch(/\b1\b[\s\S]*\b1\b/);
+		expect(many).toMatch(/\b2\b[\s\S]*\b3\b/);
+		expect(one.replace(/\d+/g, "")).not.toBe(many.replace(/\d+/g, ""));
+	});
+
+	it("an attribute no record fills is a dimmed row of its own, with none of its points", () => {
 		const row = rowOf(html({ attributes }), "PlantingTable.unitType");
-		expect(row).toMatch(/class="shown[^"]*">\s*—/);
-		expect(row).toMatch(/class="share[^"]*">[^<]*\b0\b[^<]*367/);
-		expect(row).toMatch(/aria-label="[^"]*\b0\b[^"]*367"/);
+		expect(row).toMatch(/<tr[^>]*class="[^"]*\bnone\b/);
+		expect(row).toMatch(/class="earned[^"]*">0</);
+		expect(row).not.toMatch(/<a /);
 	});
 
-	it("a withheld value is never drawn, only that it is published", () => {
-		const row = rowOf(html({ attributes }), "LandTable.latitude");
-		expect(row).toContain('class="withheld');
-		expect(row).toMatch(/class="share[^"]*">[^<]*\b4\b[^<]*367/);
+	it("a withheld value is never drawn", () => {
+		const out = html({ attributes: [attr("LandTable.latitude", { withheld: true, filled: 4, example: "49.2827" }), attr("SurveyTable.plotCenter", { withheld: true, filled: 2, example: "49.1,-123.2" })] });
+		expect(out).not.toContain("49.2827");
+		expect(out).not.toContain("49.1,-123.2");
+		// What is shown on the map reads differently from what is kept private.
+		const map = rowOf(out, "LandTable.latitude").match(/class="shown[^"]*">([^<]*)</)?.[1];
+		const kept = rowOf(out, "SurveyTable.plotCenter").match(/class="shown[^"]*">([^<]*)</)?.[1];
+		expect(map).toBeTruthy();
+		expect(kept).toBeTruthy();
+		expect(map).not.toBe(kept);
 	});
 
 	it("a link that is not http or https is text, never an anchor", () => {
@@ -66,7 +79,20 @@ describe("the weeds table, one row per attribute", () => {
 		expect(rowOf(html({ attributes }), "ProjectTable.projectEndDt")).toMatch(/class="points[^"]*">\s*—/);
 	});
 
-	it("no row is active before the reader reaches the table", () => {
-		expect(html({ attributes, line: null })).not.toMatch(/<tr[^>]*class="[^"]*\bactive/);
+	it("lights the one row it is given, and none before", () => {
+		const lit = html({ attributes, lit: "PlantingTable.pricePerUnit" });
+		expect(lit.match(/<tr[^>]*class="[^"]*\blit\b/g)).toHaveLength(1);
+		expect(rowOf(lit, "PlantingTable.pricePerUnit")).toMatch(/\blit\b/);
+		expect(html({ attributes })).not.toMatch(/<tr[^>]*class="[^"]*\blit\b/);
+	});
+
+	it("dims the rows a pressed platform does not fill", () => {
+		const out = html({
+			attributes: [attr("LandTable.landName", { filled: 1, sources: ["Arbor"] }), attr("LandTable.hectares", { filled: 1, sources: ["Rootbook"] }), attr("LandTable.country", {})],
+			only: "Arbor",
+		});
+		expect(rowOf(out, "LandTable.landName")).not.toMatch(/\bdim\b/);
+		expect(rowOf(out, "LandTable.hectares")).toMatch(/\bdim\b/);
+		expect(rowOf(out, "LandTable.country")).toMatch(/\bdim\b/);
 	});
 });
