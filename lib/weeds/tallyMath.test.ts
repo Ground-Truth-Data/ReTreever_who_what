@@ -4,13 +4,16 @@ import { WEEDS_TABLES, type ScoreTally, type TallyLine } from "../whoWhatTypes";
 import {
 	TABLE_LABELS,
 	attributeCounts,
-	claimFactor,
+	BLOCK_FLOOR,
+	BLOCK_SPAN,
+	chainSteps,
 	lineFill,
 	lineValue,
 	placeLine,
 	runningPoints,
-	stackRows,
+	ruleLine,
 	sumsThrough,
+	tableBlocks,
 	tallyDone,
 	tween,
 } from "./tallyMath";
@@ -86,35 +89,85 @@ describe("runningPoints", () => {
 	});
 });
 
-describe("the stack", () => {
-	const counts = { possible: 240, filled: 96 };
-	const keys = ["possible", "filled", "share", "claim", "place", "rating"];
+describe("the chain", () => {
+	const keys = (t: ScoreTally) => chainSteps(t).map((s) => s.key);
 
-	it("holds six figures in the walk's order, every one filled from the start", () => {
-		const rows = stackRows(org, counts);
-		expect(rows.map((r) => r.key)).toEqual(keys);
-		for (const r of rows.filter((r) => r.key !== "claim")) expect(r.value).not.toBe("—");
-		const [possible, filled, share, claim, place, rating] = rows.map((r) => r.value);
-		expect([possible, filled, rating]).toEqual(["240", "96", "73.9"]);
-		expect(share).toMatch(/^40\.0\s?%$/);
-		expect(claim).toBe("—");
-		expect(place).toMatch(/^13\D+46$/);
+	it("walks an org with no claim from points to the rating, from the answer's own figures", () => {
+		const t = { ...org, pointsScored: 1470, pointsAvailable: 2320 };
+		expect(keys(t)).toEqual(["points", "score", "place", "rating"]);
+		const [points, score, place, rating] = chainSteps(t);
+		expect(points).toMatchObject({ key: "points", value: "1,470", of: "2,320" });
+		expect(score.value).toMatch(/^64\.4\s?%$/);
+		expect(place).toMatchObject({ key: "place", value: "13", of: "46" });
+		expect(place.label).toBe(m.ww_rating_tally_place({ count: "46", peers: "developers" }));
+		expect(rating.value).toBe("73.9");
 	});
 
-	it("gives a project no claim step and an unranked record no place", () => {
-		expect(stackRows(project, counts).find((r) => r.key === "claim")?.value).toBe("—");
-		expect(stackRows({ ...org, place: null }, counts).find((r) => r.key === "place")?.value).toBe("—");
+	it("adds the disclosure ratio between the score and the place when a reviewed claim is counted", () => {
+		const t = { ...org, org: { ...org.org!, reviewed: true, ratio: 0.42, claim: null } };
+		expect(keys(t)).toEqual(["points", "score", "claim", "place", "rating"]);
+		expect(chainSteps(t).find((s) => s.key === "claim")?.value).toBe("× 0.42");
+		expect(chainSteps({ ...t, org: { ...t.org!, ratio: 1.3 } }).find((s) => s.key === "claim")?.value).toBe("× 1");
 	});
 
-	it("has no share with nothing on offer", () => {
-		expect(stackRows(org, { possible: 0, filled: 0 }).find((r) => r.key === "share")?.value).toBe("—");
+	it("leaves the ratio out for an unreviewed claim, a missing ratio and every project", () => {
+		expect(keys({ ...org, org: { ...org.org!, reviewed: false, ratio: 0.5, claim: null } })).not.toContain("claim");
+		expect(keys({ ...org, org: { ...org.org!, reviewed: true, ratio: null, claim: null } })).not.toContain("claim");
+		expect(keys(project)).toEqual(["points", "score", "place", "rating"]);
 	});
 
-	it("multiplies by a reviewed claim only", () => {
-		expect(claimFactor(org)).toBe("—");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: false, ratio: 0.5, claim: null } })).toBe("—");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 0.42, claim: null } })).toBe("× 0.42");
-		expect(claimFactor({ ...org, org: { ...org.org!, reviewed: true, ratio: 1.3, claim: null } })).toBe("× 1");
+	it("reads a project's score as stored, and an org's before any claim step as the mean of its projects", () => {
+		expect(chainSteps(project)[1].value).toMatch(/^91\.8\s?%$/);
+		const claimed = { ...org, score: 30, org: { ...org.org!, mean: 64.4, reviewed: true, ratio: 0.5, claim: null } };
+		expect(chainSteps(claimed)[1].value).toMatch(/^64\.4\s?%$/);
+	});
+
+	it("drops a step whose number the answer does not carry, and computes no stand-in", () => {
+		expect(keys({ ...project, pointsScored: null })).toEqual(["score", "place", "rating"]);
+		expect(keys({ ...project, pointsAvailable: null })).toEqual(["score", "place", "rating"]);
+		expect(keys({ ...project, score: null })).toEqual(["points", "place", "rating"]);
+		expect(keys({ ...project, place: null })).toEqual(["points", "score", "rating"]);
+		expect(keys({ ...project, rating: null })).toEqual(["points", "score", "place"]);
+		expect(keys({ ...org, org: { ...org.org!, projects: 0, mean: null } })).not.toContain("score");
+	});
+
+	it("never counts attributes filled", () => {
+		expect(keys(org)).not.toContain("filled" as never);
+	});
+
+	it("states the rule with the group's size and its word, and not at all without a rating or a place", () => {
+		expect(ruleLine(org)).toBe(m.ww_rating_tally_rule({ rating: "73.9", count: "46", peers: "developers" }));
+		expect(ruleLine(project)).toBe(m.ww_rating_tally_rule({ rating: "91.8", count: "5", peers: "projects" }));
+		expect(ruleLine({ ...org, place: null })).toBeNull();
+		expect(ruleLine({ ...org, rating: null })).toBeNull();
+	});
+});
+
+describe("the blocks", () => {
+	it("stacks the seven tables in order, each as tall as the points it can earn, the smallest held at the floor", () => {
+		const blocks = tableBlocks(DEMO);
+		expect(blocks.map((b) => b.line.table)).toEqual([...WEEDS_TABLES]);
+		const tallest = blocks.reduce((a, b) => (b.height > a.height ? b : a));
+		expect(tallest.line.table).toBe("land");
+		expect(tallest.height).toBe(Math.round(BLOCK_SPAN * (624 / 672)));
+		expect(Math.min(...blocks.map((b) => b.height))).toBe(BLOCK_FLOOR);
+		expect(blocks[2].height).toBe(BLOCK_FLOOR);
+	});
+
+	it("is proportional to points available above the floor", () => {
+		const lines: TallyLine[] = [
+			{ table: "projects", awarded: 0, available: 100 },
+			{ table: "crop", awarded: 0, available: 50 },
+		];
+		const [a, b] = tableBlocks(lines);
+		expect(a.height).toBe(Math.round((BLOCK_SPAN * 100) / 150));
+		expect(b.height).toBe(Math.round((BLOCK_SPAN * 50) / 150));
+	});
+
+	it("fills by the share earned, and not at all where nothing is on offer", () => {
+		const blocks = tableBlocks(DEMO);
+		expect(blocks[0].fill).toBe(0.8);
+		expect(blocks[2].fill).toBe(0);
 	});
 });
 
@@ -129,15 +182,12 @@ describe("tallyDone", () => {
 describe("the peers", () => {
 	it("names the group as the trace page does", () => {
 		expect(placeLine(org)).toMatchObject({
-			among: m.ww_rating_tally_among({ count: "46", peers: "developers" }),
 			place: m.ww_rating_trace_place({ rank: "13", count: "46" }),
 			short: m.ww_rating_tally_place_among({ rank: "13", count: "46", peers: "developers" }),
 		});
 		expect(placeLine(org)?.ranked).toBe(m.ww_rating_hero_ranked({ count: "46", peers: "developers" }));
 		expect(placeLine({ ...org, place: { ...org.place!, group: "all" } })?.ranked).toBe(m.ww_rating_hero_ranked_all({ count: "46", peers: "organizations" }));
 		expect(placeLine(project)?.ranked).toBe(m.ww_rating_hero_ranked_all({ count: "5", peers: "projects" }));
-		expect(placeLine({ ...org, place: { ...org.place!, group: "all" } })?.among).toBe(m.ww_rating_tally_among_all({ count: "46", peers: "organizations" }));
-		expect(placeLine(project)?.among).toBe(m.ww_rating_tally_among_all({ count: "5", peers: "projects" }));
 		expect(placeLine({ ...org, place: null })).toBeNull();
 	});
 });

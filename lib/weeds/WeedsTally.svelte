@@ -7,14 +7,15 @@ import RatingNumber from "../rating/RatingNumber.svelte";
 import GithubMark from "./GithubMark.svelte";
 import {
 	TABLE_LABELS,
+	chainSteps,
 	lineValue,
 	placeLine,
+	ruleLine,
 	runningPoints,
-	stackRows,
+	tableBlocks,
 	tallyDone,
 	tween,
 	type AttributeCounts,
-	type StackKey,
 } from "./tallyMath";
 import { fullCount, shortCount } from "./weedsFormat";
 import { downloadSummary } from "../rating/summaryExport";
@@ -40,7 +41,7 @@ let {
 	traceHref?: string;
 	/** The record's name, for the printed and downloaded summary; absent, neither is offered. */
 	name?: string;
-	/** The attributes on offer and filled, once every weeds table has answered; null till then. */
+	/** The attributes on offer and filled, once every weeds table has answered; null till then. Only the summary export reads it. */
 	counts?: AttributeCounts | null;
 } = $props();
 
@@ -49,7 +50,9 @@ const SCORING_CODE = "https://github.com/Ground-Truth-Data/ReTreever_ratings";
 
 // An org's score was not broken down when it averaged nothing.
 const brokenDown = $derived(tally.kind === "project" || (tally.org?.projects ?? 0) > 0);
-const rows = $derived(stackRows(tally, counts));
+const steps = $derived(chainSteps(tally));
+const rule = $derived(ruleLine(tally));
+const blocks = $derived(tableBlocks(tally.tables));
 const place = $derived(placeLine(tally));
 const done = $derived(brokenDown && tallyDone(tally, litIndex, landed));
 const lit = $derived(tally.tables[litIndex] ?? tally.tables[0]);
@@ -101,14 +104,6 @@ const headline = $derived(
 		Number(bigText),
 	),
 );
-const LABELS: Record<StackKey, () => string> = {
-	possible: m.ww_rating_tally_possible,
-	filled: m.ww_rating_tally_filled,
-	share: m.ww_rating_tally_share,
-	claim: m.ww_rating_tally_step_claims,
-	place: () => place?.among ?? m.ww_rating_tally_peers(),
-	rating: m.ww_rating_tally_rating,
-};
 const pair = (a: number, b: number) => `${fullCount(a)} / ${fullCount(b)}`;
 const litValue = $derived(lineValue(lit, k));
 
@@ -120,15 +115,12 @@ const stripLine = $derived(
 			? `${TABLE_LABELS[lit.table]} –`
 			: `${TABLE_LABELS[lit.table]} ${shortCount(litValue.awarded)} / ${shortCount(litValue.available)}`,
 );
-const walk = $derived.by(() => {
-	const v = Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<StackKey, string>;
-	const attributes = v.possible === "—" ? "—" : `${v.filled} / ${v.possible}`;
-	// Each figure holds together, so the line breaks only after an arrow.
-	return [attributes, v.share, v.claim, v.place, v.rating]
-		.filter((x) => x !== "—")
-		.map((x) => x.replaceAll(" ", "\u00a0"))
-		.join("\u00a0→ ");
-});
+// Each figure holds together, so the line breaks only after an arrow.
+const walk = $derived(
+	steps
+		.map((x) => (x.of ? `${x.value} ${m.ww_rating_tally_of({ total: x.of })}` : x.value).replaceAll(" ", "\u00a0"))
+		.join("\u00a0→ "),
+);
 
 const status = $derived.by(() => {
 	if (done && place) return m.ww_rating_tally_status_landed({ place: place.short, rating: one(tally.rating ?? 0) });
@@ -150,26 +142,40 @@ const status = $derived.by(() => {
 		{#if name}<p class="print-head"><strong>{name}</strong>{#if runDay}{` · ${runDay}`}{/if}<br />{here}</p>{/if}
 		<p class="caption">{m.ww_rating_tally_adds_up({ rating: headline })}</p>
 		<div class="big"><RatingNumber text={bigText} outOf={100} /></div>
-		<ol class="stack">
-			{#each rows as row (row.key)}
-				<li class={row.key}><span class="label">{LABELS[row.key]()}</span><span class="fig">{row.value}</span></li>
+		<ol class="chain">
+			{#each steps as step, i (step.key)}
+				{#if i > 0}<li class="then" aria-hidden="true"><span class="arrow"></span></li>{/if}
+				<li class={step.key}>
+					<span class="what">{step.label}</span>
+					<span class="n">{step.value}{#if step.of} <small>{m.ww_rating_tally_of({ total: step.of })}</small>{/if}</span>
+				</li>
 			{/each}
+			{#if rule}<li class="rule">{rule}</li>{/if}
 		</ol>
 		{#if brokenDown}
-			<ol class="ladder">
-				{#each tally.tables as line, t (line.table)}
-					{@const value = lineValue(line, t === litIndex ? k : 1)}
-					<li class:lit={t === litIndex}>
-						<span class="name">{TABLE_LABELS[line.table]}</span>
-						<span class="bar">{#if typeof value !== "string"}<span class="fill" style:transform="scaleX({value.fill})"></span>{/if}</span>
-						{#if typeof value === "string"}
-							<span class="pts">{value}</span>
-						{:else}
-							<span class="pts" title={pair(line.awarded, line.available)}>{shortCount(value.awarded)} / {shortCount(value.available)}</span>
-						{/if}
+			<div class="core-head">
+				<p class="eyebrow">{m.ww_rating_tally_where()}</p>
+				{#if tally.pointsScored !== null && tally.pointsAvailable !== null}
+					<p class="total">{m.ww_rating_tally_total({ earned: fullCount(tally.pointsScored), offered: fullCount(tally.pointsAvailable) })}</p>
+				{/if}
+			</div>
+			<ol class="core">
+				{#each blocks as block, t (block.line.table)}
+					{@const value = lineValue(block.line, t === litIndex ? k : 1)}
+					<li class="seg" class:lit={t === litIndex} style:--h="{block.height}px">
+						<span class="plug">{#if typeof value !== "string"}<i style:width="{value.fill * 100}%"></i>{/if}</span>
+						<span class="lab">
+							<b>{TABLE_LABELS[block.line.table]}</b>
+							{#if typeof value === "string"}
+								<span class="num">{value}</span>
+							{:else}
+								<span class="num" title={pair(block.line.awarded, block.line.available)}>{shortCount(value.awarded)} / {shortCount(value.available)}</span>
+							{/if}
+						</span>
 					</li>
 				{/each}
 			</ol>
+			<p class="core-foot">{m.ww_rating_tally_note()}</p>
 		{:else}
 			<p class="note">{m.ww_rating_tally_not_broken_down_long()}</p>
 		{/if}
@@ -312,16 +318,16 @@ const status = $derived.by(() => {
 		visibility: hidden;
 	}
 
-	/* The six figures, at the size of the "/100" beside the rating. */
-	.stack {
+	/* The scorer's steps, an arrow between each. */
+	.chain {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 5px;
+		gap: 2px;
 	}
 
-	.stack li {
+	.chain li {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
@@ -329,14 +335,14 @@ const status = $derived.by(() => {
 		min-width: 0;
 	}
 
-	.stack .label {
+	.chain .what {
 		min-width: 0;
 		font-size: 13px;
 		line-height: 1.2;
 		color: var(--rtvr-on-dark);
 	}
 
-	.stack .fig {
+	.chain .n {
 		flex: 0 0 auto;
 		font-size: 19px;
 		font-weight: 700;
@@ -345,76 +351,131 @@ const status = $derived.by(() => {
 		transition: color 500ms ease;
 	}
 
-	.done .fig,
+	.chain .n small {
+		font-size: 12px;
+		font-weight: 400;
+		color: var(--rt-cream-dim);
+	}
+
+	.done .n,
 	.done .walk,
-	.done .fill {
+	.done .plug i {
 		transition-delay: 750ms;
 	}
 
-	.stack li.rating {
+	.chain li.then {
+		display: block;
+		height: 14px;
+	}
+
+	.chain .arrow {
+		display: block;
+		width: 8px;
+		height: 8px;
+		margin: 1px 0 0 6px;
+		border-right: 2px solid var(--color-gold-bar);
+		border-bottom: 2px solid var(--color-gold-bar);
+		transform: rotate(45deg);
+	}
+
+	.chain li.rating {
 		margin-top: 2px;
 		padding-top: 6px;
 		border-top: 1px solid color-mix(in srgb, var(--tally-mark) 45%, transparent);
 	}
 
-	.ladder {
-		list-style: none;
-		margin: 0;
-		padding: 10px 0 0;
-		border-top: 1px solid color-mix(in srgb, var(--color-gold-bar) 30%, transparent);
-		display: grid;
-		gap: 3px;
-		font-size: 12.5px;
+	.chain li.rule {
+		display: block;
+		margin-top: 4px;
+		font-size: 13px;
+		line-height: 1.4;
+		color: var(--rtvr-on-dark);
 	}
 
-	.ladder li {
+	.core-head {
 		display: grid;
-		grid-template-columns: 6.6em minmax(0, 1fr) auto;
+		gap: 2px;
+		padding-top: 10px;
+		border-top: 1px solid color-mix(in srgb, var(--color-gold-bar) 30%, transparent);
+	}
+
+	.eyebrow {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-gold-bar);
+	}
+
+	.total {
+		font-size: 13px;
+		color: var(--rt-cream-dim);
+	}
+
+	.core {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 3px;
+	}
+
+	.seg {
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr);
 		align-items: center;
-		gap: 6px;
+		gap: 10px;
 		color: var(--rt-cream);
 	}
 
-	.ladder .name {
+	.plug {
+		position: relative;
+		height: var(--h);
+		overflow: hidden;
+		border: 1px solid var(--color-gold-bar);
+		background: color-mix(in srgb, var(--color-gold-shard) 10%, transparent);
+	}
+
+	.plug i {
+		position: absolute;
+		inset: 0 auto 0 0;
+		background: var(--tally-mark);
+		transition: background-color 500ms ease;
+	}
+
+	.lab {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		min-width: 0;
+		font-size: 13px;
+		line-height: 1.15;
+	}
+
+	.lab b {
+		font-weight: 500;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.lab .num {
+		color: var(--rt-cream-dim);
 		white-space: nowrap;
 	}
 
-	.ladder li.lit {
+	.seg.lit {
 		color: var(--rtvr-on-dark);
 		font-weight: 700;
 	}
 
-	.ladder li.lit .name::before {
-		content: "";
-		display: inline-block;
-		width: 6px;
-		height: 6px;
-		margin: 0 5px 1px 0;
-		border-radius: 50%;
-		background: var(--color-gold-shard);
+	.seg.lit .plug {
+		border-width: 2px;
+		border-color: var(--color-gold-shard);
 	}
 
-	.bar {
-		height: 5px;
-		border-radius: 3px;
-		background: color-mix(in srgb, var(--color-gold-shard) 18%, transparent);
-		overflow: hidden;
-	}
-
-	.fill {
-		display: block;
-		height: 100%;
-		background: var(--tally-mark);
-		transform-origin: 0 50%;
-		transition: background-color 500ms ease;
-	}
-
-	.pts {
-		min-width: 4.6em;
-		text-align: right;
-		white-space: nowrap;
+	.core-foot {
+		font-size: 12px;
+		color: var(--rt-cream-dim);
 	}
 
 	.note {
@@ -682,8 +743,8 @@ const status = $derived.by(() => {
 		.tally,
 		.tally.on,
 		.tally.on.done,
-		.fig,
-		.fill,
+		.n,
+		.plug i,
 		.walk {
 			transition: none;
 		}

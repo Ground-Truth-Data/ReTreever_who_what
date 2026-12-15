@@ -48,42 +48,42 @@ export function attributeCounts(answers: Partial<Record<WeedsTable, WeedsAttribu
 	return { possible, filled };
 }
 
-export type StackKey = "possible" | "filled" | "share" | "claim" | "place" | "rating";
-export type StackRow = { key: StackKey; value: string };
+export type ChainKey = "points" | "score" | "claim" | "place" | "rating";
+export type ChainStep = { key: ChainKey; label: string; value: string; of?: string };
 
-const DASH = "—";
 // The reader's decimal mark: "85,7" in French.
 const decimal = (n: number, digits: number) =>
 	new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(n);
+const percent = (n: number) =>
+	new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
 const ratioText = (r: number) => (r >= 1 ? "1" : decimal(r, 2));
 
-/** An org's claim step as a multiplier: a reviewed claim's planted ÷ claimed; no reviewed claim, no figure. A project has no claim step. */
-export function claimFactor(tally: ScoreTally): string {
-	const ratio = tally.org?.reviewed ? tally.org.ratio : null;
-	return tally.kind === "project" || ratio === null || ratio === undefined ? DASH : `× ${ratioText(ratio)}`;
+/** An org's disclosure step as a multiplier: only a reviewed claim the scorer counted has one. */
+export function claimFactor(tally: ScoreTally): string | null {
+	const org = tally.kind === "org" ? tally.org : undefined;
+	return org?.reviewed && org.ratio !== null ? `× ${ratioText(org.ratio)}` : null;
 }
 
 /**
- * The card's six figures, top to bottom, every one final from the first
- * paint: what is on offer, what is filled, the share, the claim step, the
- * place among peers, the rating. A figure the record has none of reads "—".
+ * The scorer's steps, top to bottom: points earned of offered, the score before
+ * any disclosure step (an org's is the mean of its projects), the disclosure
+ * ratio when a claim was counted, the place among peers, the rating. Every
+ * figure is the answer's own; a step whose figure the answer lacks is left out.
  */
-export function stackRows(tally: ScoreTally, counts: AttributeCounts | null): StackRow[] {
-	const share =
-		counts && counts.possible > 0
-			? new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-					counts.filled / counts.possible,
-				)
-			: DASH;
+export function chainSteps(tally: ScoreTally): ChainStep[] {
+	const score = tally.kind === "org" ? (tally.org?.mean ?? null) : tally.score;
+	const claim = claimFactor(tally);
 	const place = tally.place;
-	return [
-		{ key: "possible", value: counts ? fullCount(counts.possible) : DASH },
-		{ key: "filled", value: counts ? fullCount(counts.filled) : DASH },
-		{ key: "share", value: share },
-		{ key: "claim", value: claimFactor(tally) },
-		{ key: "place", value: place ? m.ww_rating_tally_rank({ rank: fullCount(place.rank), count: fullCount(place.of) }) : DASH },
-		{ key: "rating", value: tally.rating === null ? DASH : decimal(tally.rating, 1) },
+	const steps: (ChainStep | null)[] = [
+		tally.pointsScored !== null && tally.pointsAvailable !== null
+			? { key: "points", label: m.ww_rating_tally_points(), value: fullCount(tally.pointsScored), of: fullCount(tally.pointsAvailable) }
+			: null,
+		score !== null ? { key: "score", label: m.ww_rating_tally_score(), value: percent(score) } : null,
+		claim !== null ? { key: "claim", label: m.ww_rating_tally_step_claims(), value: claim } : null,
+		place ? { key: "place", label: m.ww_rating_tally_place({ count: fullCount(place.of), peers: peersWord(tally, place.group) }), value: fullCount(place.rank), of: fullCount(place.of) } : null,
+		tally.rating !== null ? { key: "rating", label: m.ww_rating_tally_rating(), value: decimal(tally.rating, 1) } : null,
 	];
+	return steps.filter((s) => s !== null);
 }
 
 /** The card's finished state: the hero's number has landed and the reader is on the last table. */
@@ -107,22 +107,45 @@ const PEERS: Record<string, () => string> = {
 /** An org's peer group as the trace page and the tally both name it. */
 export const peersOf = (group: string | null) => (group && PEERS[group] ? PEERS[group]() : m.ww_rating_trace_peers_none());
 
-/** The place row's heading and its place line, or null when the record is not ranked. */
-export function placeLine(tally: ScoreTally): { among: string; ranked: string; place: string; short: string } | null {
+
+const peersWord = (tally: ScoreTally, group: string | null) => (tally.kind === "project" ? m.ww_rating_tally_peers_projects() : peersOf(group));
+
+/** The one sentence that states the rule, or null without a rating and a place. */
+export function ruleLine(tally: ScoreTally): string | null {
+	const place = tally.place;
+	if (!place || tally.rating === null) return null;
+	return m.ww_rating_tally_rule({ rating: decimal(tally.rating, 1), count: fullCount(place.of), peers: peersWord(tally, place.group) });
+}
+
+/** The place row's place line and its words, or null when the record is not ranked. */
+export function placeLine(tally: ScoreTally): { ranked: string; place: string; short: string } | null {
 	const place = tally.place;
 	if (!place) return null;
 	const group = place.group;
-	const peers =
-		tally.kind === "project" ? m.ww_rating_tally_peers_projects() : peersOf(group);
+	const peers = peersWord(tally, group);
 	const count = fullCount(place.of);
 	const rank = fullCount(place.rank);
 	const all = tally.kind === "project" || group === "all";
 	return {
-		among: all ? m.ww_rating_tally_among_all({ count, peers }) : m.ww_rating_tally_among({ count, peers }),
 		ranked: all ? m.ww_rating_hero_ranked_all({ count, peers }) : m.ww_rating_hero_ranked({ count, peers }),
 		place: m.ww_rating_trace_place({ rank, count }),
 		short: m.ww_rating_tally_place_among({ rank, count, peers }),
 	};
+}
+
+export const BLOCK_FLOOR = 20;
+export const BLOCK_SPAN = 230;
+
+export type TableBlock = { line: TallyLine; height: number; fill: number };
+
+/** One block per table in order, as tall as the points it can earn out of the card's span, never under the floor; `fill` is the share earned, 0–1. */
+export function tableBlocks(tables: TallyLine[]): TableBlock[] {
+	const total = tables.reduce((n, t) => n + t.available, 0);
+	return tables.map((line) => ({
+		line,
+		height: Math.max(BLOCK_FLOOR, total > 0 ? Math.round((BLOCK_SPAN * line.available) / total) : 0),
+		fill: lineFill(line) ?? 0,
+	}));
 }
 
 /** A table's share filled, 0–1; null where nothing was on offer, so it gets no bar. */

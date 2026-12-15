@@ -40,9 +40,12 @@ const strip = (html: string) => {
 };
 
 describe("the tally card", () => {
-	it("shows every figure on the first table: six in the stack, every table's line with its points", () => {
+	it("shows every figure on the first table: the chain's steps, the rule, a block for every table with its points", () => {
 		const html = card(draw());
-		expect(html.match(/<li class="(possible|filled|share|claim|place|rating)\b/g)).toHaveLength(6);
+		expect(html.match(/<li class="(points|score|claim|place|rating)\b/g)).toHaveLength(4);
+		expect(html).toMatch(/<li class="rule\b/);
+		expect(html).not.toMatch(/<li class="(possible|filled|share)\b/);
+		expect(html.match(/<li class="seg\b/g)).toHaveLength(7);
 		expect(html).not.toMatch(/class="[^"]*\bwait\b/);
 		expect(html).toContain("85.7");
 		// Every table reads its figure before it is dug: the last one included.
@@ -110,10 +113,15 @@ describe("the claim the number uses", () => {
 		expect(html.match(/<a /g)).toHaveLength(1);
 	});
 
-	it("says there is no claim on file when the score counts none, with no ratio in the step", () => {
+	it("says there is no claim on file when the score counts none, with no ratio step in the chain", () => {
 		const html = draw({ tally: withClaim(null) });
 		expect(foot(html)).toMatch(/<p class="claim[ "]/);
-		expect(card(html)).toMatch(/<li class="claim[^"]*"><span class="label[^"]*">[^<]*<\/span><span class="fig[^"]*">—<\/span>/);
+		expect(card(html)).not.toMatch(/<li class="claim\b/);
+	});
+
+	it("adds the ratio step when a reviewed claim is counted", () => {
+		const t = { ...withClaim({ trees: 10, at: null, page: null }), org: { ...org.org!, reviewed: true, ratio: 0.5, claim: { trees: 10, at: null, page: null } } };
+		expect(card(draw({ tally: t }))).toMatch(/<li class="claim\b/);
 	});
 
 	it("says nothing about claims for a project", () => {
