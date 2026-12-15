@@ -356,7 +356,6 @@
 	"ww_rating_trace_score_reduced": "Seus registros somam {field}. Ela é reduzida porque só conseguimos encontrar plantada uma parte do que ela declara.",
 	"ww_rating_trace_score_found_all": "Seus registros somam {field}. Conseguimos encontrar plantado tudo o que ela declara, então nada é descontado.",
 	"ww_rating_trace_ratio": "A parte do que ela declara que conseguimos encontrar plantada. Sua pontuação é multiplicada por esse valor.",
-	"ww_rating_url_kind_api": "API",
 	"ww_rating_url_kind_document": "Documento",
 	"ww_rating_url_kind_image": "Imagem",
 	"ww_rating_url_kind_other": "Outro",

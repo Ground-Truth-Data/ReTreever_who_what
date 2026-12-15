@@ -356,7 +356,6 @@
 	"ww_rating_trace_score_reduced": "Sus registros obtienen {field}. Se reduce porque solo podemos encontrar plantada una parte de lo que declara.",
 	"ww_rating_trace_score_found_all": "Sus registros obtienen {field}. Podemos encontrar plantado todo lo que declara, así que no se descuenta nada.",
 	"ww_rating_trace_ratio": "La parte de lo que declara que podemos encontrar plantada. Su puntuación se multiplica por esta cifra.",
-	"ww_rating_url_kind_api": "API",
 	"ww_rating_url_kind_document": "Documento",
 	"ww_rating_url_kind_image": "Imagen",
 	"ww_rating_url_kind_other": "Otro",
