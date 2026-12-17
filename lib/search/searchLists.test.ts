@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LIST_LIMIT, loadMostViewed, loadOrgList, loadProjectList, orderRows } from "./searchLists";
+import { LIST_LIMIT, MIN_PROJECT_QUERY, loadMostViewed, loadOrgList, loadProjectList, orderRows } from "./searchLists";
 import type { SearchListItem } from "./searchTypes";
 
 const ENDPOINTS = { organizations: "/api/who/organizations", projects: "/api/what/projects" };
@@ -93,7 +93,7 @@ describe("a request its page aborted", () => {
 });
 
 describe("loadProjectList", () => {
-	it("asks for one capped page of scored projects, best rated first, with key, name and score", async () => {
+	it("asks for scored projects, best rated first, naming no columns and no page size", async () => {
 		const fetch = fetchReturning({ projects: [] });
 		await loadProjectList(fetch, ENDPOINTS, "mangrove");
 		expect(fetch).toHaveBeenCalledTimes(1);
@@ -101,11 +101,18 @@ describe("loadProjectList", () => {
 		expect(url.pathname).toBe("/api/what/projects");
 		expect(Object.fromEntries(url.searchParams)).toEqual({
 			scored: "true",
-			fields: "projectKey,projectName,rating",
 			sort: "rating",
-			limit: String(LIST_LIMIT),
 			q: "mangrove",
 		});
+	});
+
+	it("sends no name search shorter than the API accepts", async () => {
+		const fetch = fetchReturning({ projects: [] });
+		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_PROJECT_QUERY - 1));
+		await loadProjectList(fetch, ENDPOINTS, ` ${"x".repeat(MIN_PROJECT_QUERY - 1)} `);
+		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_PROJECT_QUERY));
+		const asked = fetch.mock.calls.map((c) => new URL(c[0] as string, "http://x").searchParams.get("q"));
+		expect(asked).toEqual([null, null, "x".repeat(MIN_PROJECT_QUERY)]);
 	});
 
 	it("maps a row to key, name and rating, keeping the server's order", async () => {

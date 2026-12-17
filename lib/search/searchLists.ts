@@ -61,11 +61,13 @@ export function orderRows(items: SearchListItem[], order: SearchOrder, query = "
 /** The API's ceiling for a key-less list; the bar narrows by asking again, never by paging. */
 export const LIST_LIMIT = 50;
 
-const listQuery = (fields: string, query: string, order: SearchOrder, extra: Record<string, string> = {}) => {
-	const params = new URLSearchParams({ ...extra, fields });
+/** The projects list refuses a shorter name search; shorter words filter the page already held. */
+export const MIN_PROJECT_QUERY = 3;
+
+const listQuery = (query: string, order: SearchOrder, extra: Record<string, string>) => {
+	const params = new URLSearchParams(extra);
 	// Unsorted, the API answers A–Z.
 	if (order !== "name") params.set("sort", order);
-	params.set("limit", String(LIST_LIMIT));
 	const q = query.trim();
 	if (q) params.set("q", q);
 	return params.toString();
@@ -81,7 +83,7 @@ export async function loadOrgList(
 ): Promise<SearchListItem[]> {
 	// Empty, not a fetch at "/undefined".
 	if (!endpoints.organizations) return [];
-	const endpoint = `${endpoints.organizations}?${listQuery("organizationKey,organizationName,primaryStakeholderCategory,rating", query, order)}`;
+	const endpoint = `${endpoints.organizations}?${listQuery(query, order, { fields: "organizationKey,organizationName,primaryStakeholderCategory,rating", limit: String(LIST_LIMIT) })}`;
 
 	try {
 		const res = await fetch(endpoint, { signal });
@@ -115,7 +117,8 @@ export async function loadProjectList(
 ): Promise<SearchListItem[]> {
 	if (!endpoints.projects) return [];
 	// scored: only projects the published run scored.
-	const endpoint = `${endpoints.projects}?${listQuery("projectKey,projectName,rating", query, order, { scored: "true" })}`;
+	const words = query.trim().length >= MIN_PROJECT_QUERY ? query : "";
+	const endpoint = `${endpoints.projects}?${listQuery(words, order, { scored: "true" })}`;
 
 	try {
 		const res = await fetch(endpoint, { signal });
