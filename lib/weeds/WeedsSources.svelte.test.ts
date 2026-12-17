@@ -24,7 +24,7 @@ const attributes = [
 	attr("LandTable.landName", 2, ["Arbor Atlas", "Rootbook"]),
 	attr("LandTable.hectares", 1, ["Arbor Atlas"]),
 	attr("LandTable.country", 0, []),
-	{ ...attr("OrganizationTable.website", 2, []), shared: true },
+	attr("OrganizationTable.website", 2, []),
 ];
 
 let app: ReturnType<typeof mount> | null = null;
@@ -89,11 +89,11 @@ describe("the legend's page links", () => {
 });
 
 describe("the legend's chips", () => {
-	it("one chip per platform, each counting the attributes it fills out of those whose records name a platform", () => {
+	it("one chip per platform, each counting the attributes it fills", () => {
 		const { chips } = legend();
 		expect(chips.map((c) => c.dataset.platform)).toEqual(["Arbor Atlas", "Rootbook"]);
-		expect(chips[0].querySelector("small")?.textContent).toMatch(/\b2\b[\s\S]*\b3\b/);
-		expect(chips[1].querySelector("small")?.textContent).toMatch(/\b1\b[\s\S]*\b3\b/);
+		expect(chips[0].querySelector("small")?.textContent).toMatch(/\b2\b/);
+		expect(chips[1].querySelector("small")?.textContent).toMatch(/\b1\b/);
 	});
 
 	it("a press picks the platform, a second press lets it go, and aria-pressed follows", () => {

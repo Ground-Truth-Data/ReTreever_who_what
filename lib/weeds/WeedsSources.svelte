@@ -61,9 +61,7 @@ $effect(() => {
 	for (const p of platforms) if (!MARKS[p.mark]) console.error("weeds: no mark is drawn for platform place", p.mark);
 });
 
-// A shared record names no platform, so its attributes can be counted for none: the chip's two numbers leave them out together.
-const named = $derived(attributes.filter((a) => !a.shared));
-const fills = (name: string) => named.filter((a) => a.filled > 0 && a.sources.includes(name)).length;
+const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sources.includes(name)).length;
 </script>
 
 <!-- No shape for a place past the last mark: nothing is drawn, never another platform's shape. -->
@@ -84,12 +82,11 @@ const fills = (name: string) => named.filter((a) => a.filled > 0 && a.sources.in
 					type="button"
 					class="src-chip"
 					data-platform={p.name}
-					title={m.ww_rating_weeds_source_title({ name: p.name })}
 					aria-pressed={pressed === p.name}
 					onclick={() => (pressed = pressed === p.name ? null : p.name)}
 				>
 					{@render mark(p.mark)}{p.name}
-					<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)), count: fullCount(named.length) })}</small>
+					<small>{m.ww_rating_weeds_source_fills({ filled: fullCount(fills(p.name)) })}</small>
 				</button>
 				{#if page}
 					<a class="src-open" href={page} target="_blank" rel="noopener" aria-label={m.ww_rating_weeds_source_open({ name: p.name })}>
