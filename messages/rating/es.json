@@ -118,7 +118,7 @@
 	"ww_rating_tally_place": "Lugar entre {count} {peers}",
 	"ww_rating_tally_of": "de {total}",
 	"ww_rating_tally_rule": "{below} de {count} {peers} obtienen el mismo puntaje o menos.",
-	"ww_rating_tally_points_what": "Cada dato completado suma puntos; uno en blanco no suma nada, y una descripción más completa suma más.",
+	"ww_rating_tally_points_what": "Cada dato completado suma puntos, uno en blanco no suma nada, y cada registro ofrece los suyos, así que una capa con más registros vale más.",
 	"ww_rating_tally_run": "Puntuado el {date}",
 	"ww_rating_tally_where": "Dónde están los puntos",
 	"ww_rating_tally_note": "Cada bloque es tan alto como los puntos que puede ganar.",

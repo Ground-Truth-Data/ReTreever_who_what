@@ -105,6 +105,10 @@ describe("the chain", () => {
 		expect(rating.sum?.result).toMatch(/^73\.9\s?%$/);
 	});
 
+	it("shows a project's result whole, as it is stored", () => {
+		expect(chainSteps(project).find((s) => s.key === "rating")?.sum?.result).toMatch(/^\d+\s?%$/);
+	});
+
 	it("adds the disclosure ratio between the score and the place when a reviewed claim is counted", () => {
 		const t = { ...org, org: { ...org.org!, reviewed: true, ratio: 0.42, claim: null } };
 		expect(keys(t)).toEqual(["points", "score", "claim", "place", "rating"]);

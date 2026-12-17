@@ -58,8 +58,8 @@ export const atOrBelow = (place: { rank: number; of: number }) => place.of - pla
 // The reader's decimal mark: "85,7" in French.
 const decimal = (n: number, digits: number) =>
 	new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(n);
-const percent = (n: number) =>
-	new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
+const percent = (n: number, digits = 1) =>
+	new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
 const ratioText = (r: number) => (r >= 1 ? "1" : decimal(r, 2));
 
 /** An org's disclosure step as a multiplier: only a reviewed claim the scorer counted has one. */
@@ -90,7 +90,7 @@ export function chainSteps(tally: ScoreTally): ChainStep[] {
 					key: "rating",
 					label: m.ww_rating_tally_rating(),
 					value: decimal(tally.rating, 1),
-					sum: place ? { below: fullCount(atOrBelow(place)), of: fullCount(place.of), result: percent(tally.rating) } : undefined,
+					sum: place ? { below: fullCount(atOrBelow(place)), of: fullCount(place.of), result: percent(tally.rating, tally.kind === "project" ? 0 : 1) } : undefined,
 				}
 			: null,
 	];
