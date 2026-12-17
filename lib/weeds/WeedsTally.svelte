@@ -277,7 +277,7 @@ const status = $derived.by(() => {
 		display: none;
 		left: clamp(20px, 2.4vw, 40px);
 		top: var(--ledger-top, 25vh);
-		width: 286px;
+		width: 304px;
 		max-height: calc(100vh - var(--ledger-top, 25vh) - 16px);
 		box-sizing: border-box;
 		flex-direction: column;
@@ -470,7 +470,7 @@ const status = $derived.by(() => {
 
 	.seg {
 		display: grid;
-		grid-template-columns: 44px minmax(0, 1fr);
+		grid-template-columns: 36px minmax(0, 1fr);
 		align-items: center;
 		gap: 10px;
 		color: var(--rt-cream);
@@ -493,6 +493,7 @@ const status = $derived.by(() => {
 
 	.lab {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 8px;
 		min-width: 0;
@@ -502,22 +503,22 @@ const status = $derived.by(() => {
 
 	.lab b {
 		font-weight: 500;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.lab .num {
+		margin-left: auto;
 		color: var(--rt-cream-dim);
 		white-space: nowrap;
 	}
 
 	.lab .pct {
 		color: var(--rt-cream);
-		font-weight: 700;
+		font-weight: 600;
 	}
 
 	.lab .num small {
-		font-size: 12px;
+		font-size: 11.5px;
+		font-weight: 400;
 	}
 
 	.seg.lit {
