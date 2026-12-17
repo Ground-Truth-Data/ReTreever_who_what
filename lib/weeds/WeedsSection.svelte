@@ -395,6 +395,7 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 				<ul class="key" aria-label={m.ww_rating_weeds_key_label()}>
 					<li class="k-published"><i></i>{m.ww_rating_weeds_state_published()}</li>
 					<li class="k-partial"><i></i>{m.ww_rating_weeds_state_partial()}</li>
+					<li class="k-unearned"><i></i>{m.ww_rating_weeds_state_unearned()}</li>
 					<li class="k-missing"><i></i>{m.ww_rating_weeds_state_missing()}</li>
 				</ul>
 				{#if counts && missingCount !== null}
@@ -539,6 +540,11 @@ const missingCount = $derived(counts ? counts.possible - counts.filled : null);
 
 	.key .k-partial i {
 		background: linear-gradient(90deg, color-mix(in srgb, var(--color-gold-shard) 50%, transparent) 50%, transparent 50%);
+	}
+
+	.key .k-unearned i {
+		background: transparent;
+		border: 1px dashed var(--color-gold-shard);
 	}
 
 	.key .k-missing i {

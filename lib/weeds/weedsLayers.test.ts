@@ -14,6 +14,12 @@ describe("cellState", () => {
 		expect(cellState(a(3, 10, 10))).toBe("published");
 	});
 
+	it("is unearned when records fill it and it earns nothing, never partial or published", () => {
+		expect(cellState(a(3, 0, 10))).toBe("unearned");
+		expect(cellState(a(3, 0, null))).toBe("published");
+		expect(cellState(a(3, 0, 0))).toBe("published");
+	});
+
 	it("is published when filled and unscored", () => {
 		expect(cellState(a(1, null, null))).toBe("published");
 	});
@@ -22,13 +28,13 @@ describe("cellState", () => {
 describe("cellName", () => {
 	const state = (filled: number, earned: number, avail: number) => cellName("Ends", a(filled, earned, avail));
 
-	it("carries the attribute, its points, and a different word for each of the three states", () => {
-		const names = [state(0, 0, 8), state(2, 4, 8), state(2, 8, 8)];
+	it("carries the attribute, its points, and a different word for each of the four states", () => {
+		const names = [state(0, 0, 8), state(2, 0, 8), state(2, 4, 8), state(2, 8, 8)];
 		for (const n of names) {
 			expect(n).toContain("Ends");
 			expect(n).toContain("8");
 		}
-		expect(new Set(names).size).toBe(3);
+		expect(new Set(names).size).toBe(4);
 	});
 
 	it("never rests on colour: published and missing are told apart by the name alone", () => {

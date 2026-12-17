@@ -83,6 +83,10 @@ export type WeedsAttribute = {
 	projects?: number;
 	/** The method scores this table once per project and a further record can only add, so a blank record costs nothing. */
 	scoredOnce?: true;
+	/** Free text the method scores by how much it says: filled in every record can still earn only part of its points. */
+	byLength?: true;
+	/** Records no project owns (an organization, a species, a claim): they name no platform, and the method scores one once for each project it appears in. */
+	shared?: true;
 	example: WeedsRow[string];
 	unit?: string | null;
 	withheld?: true;

@@ -268,6 +268,17 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 		opacity: 1;
 	}
 
+	.cell.unearned {
+		background: transparent;
+		border: 1px dashed var(--color-gold-shard);
+		color: var(--rtvr-on-dark);
+	}
+
+	.cell.unearned small {
+		color: var(--color-gold-shard);
+		opacity: 1;
+	}
+
 	.cell.missing {
 		background: transparent;
 		border: 1px dashed color-mix(in srgb, var(--rtvr-on-dark) 40%, transparent);

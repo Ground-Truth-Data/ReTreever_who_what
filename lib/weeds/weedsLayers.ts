@@ -3,11 +3,12 @@ import { m } from "$parent/src/lib/paraglide/messages";
 import { fullCount } from "./weedsFormat";
 import type { WeedsAttribute } from "../whoWhatTypes";
 
-export type CellState = "published" | "partial" | "missing";
+export type CellState = "published" | "partial" | "unearned" | "missing";
 
-/** Missing when no record fills it, partial when it earns less than it offers, published otherwise. */
+/** Missing when no record fills it, unearned when records fill it and it earns nothing, partial when it earns less than it offers, published otherwise. */
 export function cellState(a: Pick<WeedsAttribute, "filled" | "pointsAwarded" | "pointsAvailable">): CellState {
 	if (a.filled === 0) return "missing";
+	if (a.pointsAwarded === 0 && a.pointsAvailable !== null && a.pointsAvailable > 0) return "unearned";
 	if (a.pointsAwarded !== null && a.pointsAvailable !== null && a.pointsAwarded < a.pointsAvailable) return "partial";
 	return "published";
 }
@@ -21,6 +22,7 @@ export function earnedShare(a: Pick<WeedsAttribute, "pointsAwarded" | "pointsAva
 const STATE_WORDS: Record<CellState, () => string> = {
 	published: m.ww_rating_weeds_state_published,
 	partial: m.ww_rating_weeds_state_partial,
+	unearned: m.ww_rating_weeds_state_unearned,
 	missing: m.ww_rating_weeds_state_missing,
 };
 

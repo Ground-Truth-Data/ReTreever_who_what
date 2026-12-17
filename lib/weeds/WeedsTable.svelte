@@ -4,7 +4,7 @@
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
 import { attributeText, EMPTY, fullCount } from "./weedsFormat";
-import { recordsOf } from "./weedsLayers";
+import { cellState, recordsOf } from "./weedsLayers";
 import { safeHref } from "./safeHref";
 import type { WeedsAttribute } from "../whoWhatTypes";
 
@@ -74,6 +74,9 @@ let {
 					{#if a.records > 0}
 						<small class="in">{m.ww_rating_weeds_filled_of({ filled: fullCount(a.filled), records: recordsOf(a) })}</small>
 					{/if}
+					{#if a.shared}<small class="in">{m.ww_rating_weeds_note_shared()}</small>{/if}
+					{#if a.byLength && cellState(a) === "partial"}<small class="in">{m.ww_rating_weeds_note_length()}</small>{/if}
+					{#if cellState(a) === "unearned"}<small class="in">{m.ww_rating_weeds_state_unearned()}</small>{/if}
 				</td>
 				<td class="points">
 					{#if a.pointsAwarded === null || a.pointsAvailable === null}
