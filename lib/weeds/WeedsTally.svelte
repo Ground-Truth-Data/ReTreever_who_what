@@ -4,6 +4,7 @@
 // paint; only the line for the table in hand counts up, and the card takes its
 // finished colour on the last table. Never a control.
 import RatingNumber from "../rating/RatingNumber.svelte";
+import { heroScore } from "../rating/heroScore";
 import GithubMark from "./GithubMark.svelte";
 import {
 	TABLE_LABELS,
@@ -101,12 +102,7 @@ const claimLine = $derived.by(() => {
 const csv = () => name && downloadSummary({ name, url: location.href, tally, counts });
 
 const one = (n: number) => n.toFixed(1);
-const bigText = $derived(one(tally.rating ?? tally.score ?? 0));
-const headline = $derived(
-	new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(
-		Number(bigText),
-	),
-);
+const bigText = $derived(heroScore(tally.rating ?? tally.score ?? 0));
 const pair = (a: number, b: number) => `${fullCount(a)} / ${fullCount(b)}`;
 const litValue = $derived(lineValue(lit, k));
 
@@ -143,18 +139,26 @@ const status = $derived.by(() => {
 <aside class="tally corner" class:on={visible} class:waiting={!landed} class:done class:rides>
 	<div class="face" aria-hidden="true">
 		{#if name}<p class="print-head"><strong>{name}</strong>{#if runDay}{` · ${runDay}`}{/if}<br />{here}</p>{/if}
-		<p class="caption">{m.ww_rating_tally_adds_up({ rating: headline })}</p>
+		<p class="caption">{m.ww_rating_tally_adds_up({ rating: bigText })}</p>
 		<div class="big"><RatingNumber text={bigText} outOf={100} /></div>
 		<ol class="chain">
 			{#each steps as step, i (step.key)}
 				{#if i > 0}<li class="then" aria-hidden="true"><span class="arrow"></span></li>{/if}
-				<li class={step.key}>
-					<span class="what">{step.label}</span>
-					<span class="n">{step.value}{#if step.of} <small>{m.ww_rating_tally_of({ total: step.of })}</small>{/if}</span>
-				</li>
+				{#if step.key === "rating" && step.sum && rule}
+					<li class="rating sum">
+						<span class="rule">{rule}</span>
+						<span class="worked"><span class="parts">{step.sum.below} ÷ {step.sum.of}</span> <span class="n">= {step.sum.result}</span></span>
+					</li>
+				{:else}
+					<li class={step.key}>
+						<span class="what">{step.label}</span>
+						<span class="n">{step.value}{#if step.of} <small>{m.ww_rating_tally_of({ total: step.of })}</small>{/if}</span>
+					</li>
+				{/if}
+				{#if step.key === "points"}<li class="meaning">{m.ww_rating_tally_points_what()}</li>{/if}
 			{/each}
-			{#if rule}<li class="rule">{rule}</li>{/if}
 		</ol>
+		{#if runDay}<p class="run">{m.ww_rating_tally_run({ date: runDay })}</p>{/if}
 		{#if brokenDown}
 			<div class="core-head">
 				<p class="eyebrow">{m.ww_rating_tally_where()}</p>
@@ -395,12 +399,46 @@ const status = $derived.by(() => {
 		border-top: 1px solid color-mix(in srgb, var(--tally-mark) 45%, transparent);
 	}
 
-	.chain li.rule {
+	.chain li.meaning {
 		display: block;
-		margin-top: 4px;
-		font-size: 13px;
-		line-height: 1.4;
+		font-size: 12px;
+		line-height: 1.35;
+		color: var(--rt-cream-dim);
+	}
+
+	.chain li.sum {
+		display: grid;
+		gap: 4px;
+		justify-content: stretch;
+	}
+
+	.chain .rule {
+		font-size: 14px;
+		line-height: 1.35;
+		font-weight: 700;
 		color: var(--rtvr-on-dark);
+	}
+
+	.chain .worked {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 10px;
+	}
+
+	.chain .parts {
+		font-size: 17px;
+		color: var(--rtvr-on-dark);
+	}
+
+	.chain .worked .n {
+		font-size: 26px;
+	}
+
+	.run {
+		font-size: 12px;
+		color: var(--rt-cream-dim);
 	}
 
 	.core-head {

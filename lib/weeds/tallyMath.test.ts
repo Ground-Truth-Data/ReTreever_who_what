@@ -101,6 +101,8 @@ describe("the chain", () => {
 		expect(place).toMatchObject({ key: "place", value: "13", of: "46" });
 		expect(place.label).toBe(m.ww_rating_tally_place({ count: "46", peers: "developers" }));
 		expect(rating.value).toBe("73.9");
+		expect(rating.sum).toMatchObject({ below: "34", of: "46" });
+		expect(rating.sum?.result).toMatch(/^73\.9\s?%$/);
 	});
 
 	it("adds the disclosure ratio between the score and the place when a reviewed claim is counted", () => {
@@ -136,8 +138,8 @@ describe("the chain", () => {
 	});
 
 	it("states the rule with the group's size and its word, and not at all without a rating or a place", () => {
-		expect(ruleLine(org)).toBe(m.ww_rating_tally_rule({ rating: "73.9", count: "46", peers: "developers" }));
-		expect(ruleLine(project)).toBe(m.ww_rating_tally_rule({ rating: "91.8", count: "5", peers: "projects" }));
+		expect(ruleLine(org)).toBe(m.ww_rating_tally_rule({ below: "34", count: "46", peers: "developers" }));
+		expect(ruleLine(project)).toBe(m.ww_rating_tally_rule({ below: "4", count: "5", peers: "projects" }));
 		expect(ruleLine({ ...org, place: null })).toBeNull();
 		expect(ruleLine({ ...org, rating: null })).toBeNull();
 	});

@@ -43,11 +43,15 @@ describe("the tally card", () => {
 	it("shows every figure on the first table: the chain's steps, the rule, a block for every table with its points", () => {
 		const html = card(draw());
 		expect(html.match(/<li class="(points|score|claim|place|rating)\b/g)).toHaveLength(4);
-		expect(html).toMatch(/<li class="rule\b/);
+		expect(html).toMatch(/<li class="rating sum\b/);
+		expect(html).toContain("6 ÷ 7");
+		expect(html).toContain("meaning");
 		expect(html).not.toMatch(/<li class="(possible|filled|share)\b/);
 		expect(html.match(/<li class="seg\b/g)).toHaveLength(7);
 		expect(html).not.toMatch(/class="[^"]*\bwait\b/);
 		expect(html).toContain("85.7");
+		expect(card(html)).toContain("How 86 adds up");
+		expect(html).toMatch(/<p class="run\b/);
 		// Every table reads its figure before it is dug: the last one included.
 		expect(html).toContain("2,956 / 4,222");
 		expect(html).not.toContain(">·<");

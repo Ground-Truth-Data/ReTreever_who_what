@@ -49,7 +49,11 @@ export function attributeCounts(answers: Partial<Record<WeedsTable, WeedsAttribu
 }
 
 export type ChainKey = "points" | "score" | "claim" | "place" | "rating";
-export type ChainStep = { key: ChainKey; label: string; value: string; of?: string };
+/** `sum` is the rating step's worked division: those at or below, out of the group, and what it comes to. */
+export type ChainStep = { key: ChainKey; label: string; value: string; of?: string; sum?: { below: string; of: string; result: string } };
+
+/** How many of the group score the same or lower: everyone but those ranked above. */
+export const atOrBelow = (place: { rank: number; of: number }) => place.of - place.rank + 1;
 
 // The reader's decimal mark: "85,7" in French.
 const decimal = (n: number, digits: number) =>
@@ -81,7 +85,14 @@ export function chainSteps(tally: ScoreTally): ChainStep[] {
 		score !== null ? { key: "score", label: m.ww_rating_tally_score(), value: percent(score) } : null,
 		claim !== null ? { key: "claim", label: m.ww_rating_tally_step_claims(), value: claim } : null,
 		place ? { key: "place", label: m.ww_rating_tally_place({ count: fullCount(place.of), peers: peersWord(tally, place.group) }), value: fullCount(place.rank), of: fullCount(place.of) } : null,
-		tally.rating !== null ? { key: "rating", label: m.ww_rating_tally_rating(), value: decimal(tally.rating, 1) } : null,
+		tally.rating !== null
+			? {
+					key: "rating",
+					label: m.ww_rating_tally_rating(),
+					value: decimal(tally.rating, 1),
+					sum: place ? { below: fullCount(atOrBelow(place)), of: fullCount(place.of), result: percent(tally.rating) } : undefined,
+				}
+			: null,
 	];
 	return steps.filter((s) => s !== null);
 }
@@ -110,11 +121,11 @@ export const peersOf = (group: string | null) => (group && PEERS[group] ? PEERS[
 
 const peersWord = (tally: ScoreTally, group: string | null) => (tally.kind === "project" ? m.ww_rating_tally_peers_projects() : peersOf(group));
 
-/** The one sentence that states the rule, or null without a rating and a place. */
+/** The one sentence that counts the group, or null without a rating and a place. */
 export function ruleLine(tally: ScoreTally): string | null {
 	const place = tally.place;
 	if (!place || tally.rating === null) return null;
-	return m.ww_rating_tally_rule({ rating: decimal(tally.rating, 1), count: fullCount(place.of), peers: peersWord(tally, place.group) });
+	return m.ww_rating_tally_rule({ below: fullCount(atOrBelow(place)), count: fullCount(place.of), peers: peersWord(tally, place.group) });
 }
 
 /** The place row's place line and its words, or null when the record is not ranked. */
