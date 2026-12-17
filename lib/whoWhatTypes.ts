@@ -87,6 +87,8 @@ export type WeedsAttribute = {
 	byLength?: true;
 	/** Records no project owns (an organization, a species, a claim): they name no platform, and the method scores one once for each project it appears in. */
 	shared?: true;
+	/** Set only when the table names `exampleFrom` and this example comes from another project. */
+	elsewhere?: true;
 	example: WeedsRow[string];
 	unit?: string | null;
 	withheld?: true;
@@ -100,6 +102,8 @@ export type WeedsAttribute = {
 export type WeedsAttributes = {
 	table: WeedsTable;
 	attributes: WeedsAttribute[];
+	/** The one project the table's examples are taken from where it fills them; absent on a project's own page, where every record is its own. */
+	exampleFrom?: string;
 	platforms: { name: string; id: string; mark: number; page: string | null }[];
 	projects?: WeedsProjectList;
 	/**

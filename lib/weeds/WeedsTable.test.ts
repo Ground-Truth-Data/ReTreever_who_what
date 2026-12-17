@@ -40,11 +40,25 @@ describe("an open layer's rows", () => {
 
 	it("says how many records publish a value, with the record's own noun agreeing with the count", () => {
 		const out = html({ attributes: [attr("LandTable.landName", { filled: 1, records: 1, example: "Ridge" }), attr("LandTable.hectares", { filled: 2, records: 3, example: 4 })] });
-		const one = rowOf(out, "LandTable.landName").match(/class="in[^"]*">([^<]*)</)?.[1] ?? "";
-		const many = rowOf(out, "LandTable.hectares").match(/class="in[^"]*">([^<]*)</)?.[1] ?? "";
+		const one = rowOf(out, "LandTable.landName").match(/class="count[^"]*">([^<]*)</)?.[1] ?? "";
+		const many = rowOf(out, "LandTable.hectares").match(/class="count[^"]*">([^<]*)</)?.[1] ?? "";
 		expect(one).toMatch(/\b1\b[\s\S]*\b1\b/);
 		expect(many).toMatch(/\b2\b[\s\S]*\b3\b/);
 		expect(one.replace(/\d+/g, "")).not.toBe(many.replace(/\d+/g, ""));
+	});
+
+	it("the count leads the row and the example follows it, marked as one", () => {
+		const row = rowOf(html({ attributes }), "PlantingTable.plantedQty");
+		expect(row.indexOf('class="count')).toBeGreaterThan(-1);
+		expect(row.indexOf('class="count')).toBeLessThan(row.indexOf('class="eg'));
+		expect(row).toMatch(/class="tag[^"]*">[^<]+</);
+	});
+
+	it("an example from another project is marked apart, and the layer names its project once", () => {
+		const out = render(WeedsTable, { props: { caption: "Planting", from: "Dosso", attributes: [attr("LandTable.hectares", { filled: 2, records: 3, example: 4 }), attr("LandTable.landName", { filled: 2, records: 3, example: "Ridge", elsewhere: true })] } }).body.replace(/<!--[\s\S]*?-->/g, "");
+		expect(out.match(/class="from[^"]*">[^<]*Dosso/g)).toHaveLength(1);
+		const tag = (f: string) => rowOf(out, f).match(/class="tag[^"]*">([^<]*)</)?.[1];
+		expect(tag("LandTable.landName")).not.toBe(tag("LandTable.hectares"));
 	});
 
 	it("an attribute no record fills is a dimmed row of its own, with none of its points", () => {

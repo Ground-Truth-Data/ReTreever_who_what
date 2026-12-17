@@ -83,13 +83,13 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 				<p class="empty">{m.ww_rating_weeds_nothing_missing()}</p>
 			{:else if open}
 				<div class="detail">
-					{#if shown.length > 0}<WeedsTable attributes={shown} caption={name} {lit} {only} />{/if}
+					{#if shown.length > 0}<WeedsTable attributes={shown} caption={name} {lit} {only} from={answer.exampleFrom} />{/if}
 					{#if withExtras}<WeedsExtras {answer} {rows} {whoOrg} {whereLand} {onopenproject} />{/if}
 				</div>
 			{:else if shown.length > 0 && totals && totals.filled === 0}
 				<p class="none">{m.ww_rating_weeds_nothing_published({ names: shown.map((a) => attributeLabel(a)).join(", ") })}</p>
 			{:else if shown.length > 0 && answer.attributes.length <= SMALL_LAYER}
-				<div class="detail"><WeedsTable attributes={shown} caption={name} {lit} {only} brief /></div>
+				<div class="detail"><WeedsTable attributes={shown} caption={name} {lit} {only} from={answer.exampleFrom} brief /></div>
 			{:else if shown.length > 0}
 				<div class="cells">
 					{#each shown as a (a.field)}
