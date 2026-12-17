@@ -436,8 +436,9 @@ describe("the layers from a keyboard and a reader", () => {
 	it("Close all layers hands focus to the layers", async () => {
 		await mountSection();
 		click(head("planting"));
+		await until(() => document.activeElement === head("planting"));
 		click(document.querySelector('.found [data-do="shut"]') as Element);
-		await until(() => (document.activeElement as HTMLElement | null)?.classList.contains("head") ?? false);
+		await until(() => layer("projects").contains(document.activeElement));
 		expect(layer("projects").contains(document.activeElement)).toBe(true);
 	});
 
