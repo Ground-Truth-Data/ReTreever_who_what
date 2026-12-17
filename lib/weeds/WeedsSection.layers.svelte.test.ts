@@ -33,6 +33,7 @@ const RECORD: Record<WeedsTable, string> = {
 const MORE = ["four", "five", "six", "seven"];
 // Seven attributes a layer keeps its cells; `shape` lets a test give one layer another list.
 let shape: Partial<Record<WeedsTable, WeedsAttribute[]>> = {};
+let projectTotal = 3;
 const answerFor = (table: WeedsTable): WeedsAttributes => ({
 	table,
 	attributes: shape[table] ?? [
@@ -55,8 +56,7 @@ const answerFor = (table: WeedsTable): WeedsAttributes => ({
 						{ projectName: "Project p3", projectKey: "p3", platformId: "a" },
 					],
 					filled: ["projectName"],
-					total: 3,
-					more: false,
+					total: projectTotal,
 				},
 			}
 		: {}),
@@ -68,6 +68,7 @@ let asked: string[] = [];
 beforeEach(() => {
 	Object.defineProperty(HTMLTableSectionElement.prototype, "rows", { configurable: true, get() { return (this as HTMLElement).querySelectorAll("tr"); } });
 	asked = [];
+	projectTotal = 3;
 	shape = {};
 	vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 	vi.stubGlobal("scrollTo", () => {});
@@ -272,6 +273,16 @@ describe("the Data from chips", () => {
 		expect(names()).toHaveLength(3);
 		click(document.querySelector('button[data-platform="Arbor Atlas"]') as Element);
 		expect(names().map((t) => /p1|p3/.test(t))).toEqual([true, true]);
+	});
+
+	it("an org with more projects than it lists counts the rest, before and after a platform narrows the list", async () => {
+		projectTotal = 9;
+		await mountSection();
+		click(head("projects"));
+		const line = () => layer("projects").querySelector(".extra .count")?.textContent ?? "";
+		expect(line()).toContain("6");
+		click(document.querySelector('button[data-platform="Arbor Atlas"]') as Element);
+		expect(line()).toContain("6");
 	});
 });
 

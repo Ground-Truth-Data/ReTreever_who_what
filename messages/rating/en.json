@@ -60,7 +60,7 @@
 	"ww_rating_weeds_failed": "Could not load this table.",
 	"ww_rating_weeds_retry": "Try again",
 	"ww_rating_weeds_digging": "Digging…",
-	"ww_rating_weeds_rows_capped": "{count} rows shown · there are more",
+	"ww_rating_weeds_rows_capped": "{count} rows shown · and {more} more",
 	"ww_rating_weeds_sources": "Data from",
 	"ww_rating_weeds_source_open": "Open the page on {name}",
 	"ww_rating_weeds_source_fills": "{filled} filled",
@@ -270,22 +270,8 @@
 			}
 		}
 	],
-	"ww_rating_weeds_rows_filtered": [
-		{
-			"declarations": [
-				"input shown",
-				"input total",
-				"local totalPlural = total: plural"
-			],
-			"selectors": [
-				"totalPlural"
-			],
-			"match": {
-				"totalPlural=one": "{shown} of {total} rows",
-				"totalPlural=*": "{shown} of {total} rows"
-			}
-		}
-	],
+	"ww_rating_weeds_rows_filtered": "{shown} of {total} rows",
+	"ww_rating_weeds_rows_filtered_more": "{shown} of the {total} shown · {more} more not searched",
 	"ww_rating_feedback_label": "Feedback on this rating",
 	"ww_rating_feedback_open": "Feedback please 📣️",
 	"ww_rating_feedback_message_label": "What looks wrong, or what is missing?",

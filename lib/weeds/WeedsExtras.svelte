@@ -32,6 +32,7 @@ let {
 
 const lands = $derived(answer.lands);
 const list = $derived(answer.projects);
+const rest = $derived(list ? list.total - list.rows.length : 0);
 const named = $derived(answer.named);
 const landHref = (where: string | null) => (where !== null && whereLand ? localizeHref(whereLand(where)) : null);
 const orgHref = (whoKey: string | null) => (whoKey && whoOrg ? localizeHref(whoOrg(whoKey)) : null);
@@ -112,9 +113,14 @@ const open = $derived(
 		<WeedsProjects columns={list.columns} {rows} filled={list.filled} {open} />
 		<p class="count" aria-live="polite">
 			{#if rows.length !== list.rows.length}
-				<WeedsCount count={rows.length} text={m.ww_rating_weeds_rows_filtered({ shown: rows.length, total: list.rows.length })} />
-			{:else if list.more}
-				<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows_capped({ count: list.rows.length })} />
+				<WeedsCount
+					count={rows.length}
+					text={rest > 0
+						? m.ww_rating_weeds_rows_filtered_more({ shown: rows.length, total: list.rows.length, more: fullCount(rest) })
+						: m.ww_rating_weeds_rows_filtered({ shown: rows.length, total: list.rows.length })}
+				/>
+			{:else if rest > 0}
+				<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows_capped({ count: list.rows.length, more: fullCount(rest) })} />
 			{:else}
 				<WeedsCount count={list.rows.length} text={m.ww_rating_weeds_rows({ count: list.rows.length })} />
 			{/if}

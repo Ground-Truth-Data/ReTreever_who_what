@@ -46,15 +46,14 @@ export type WeedsRow = Record<string, string | number | null | WeedsName[]>;
 /** A column the table draws; `key` and `aside` ride along unseen. */
 export const isDrawn = (c: WeedsColumn): boolean => c.kind !== "key" && c.kind !== "aside";
 /**
- * An org's linked projects as the host lists them: `total` is `rows.length`; `more` says the cap cut it short;
- * `filled` the drawn columns any row in scope fills, the capped ones included.
+ * An org's linked projects as the host lists them: the best few `rows`, and `total`, how many it has in all;
+ * `filled` the drawn columns any project fills, the unlisted ones included.
  */
 export type WeedsProjectList = {
 	columns: WeedsColumn[];
 	rows: WeedsRow[];
 	filled: string[];
 	total: number;
-	more: boolean;
 };
 
 /**

@@ -60,7 +60,7 @@
 	"ww_rating_weeds_failed": "Impossible de charger ce tableau.",
 	"ww_rating_weeds_retry": "Réessayer",
 	"ww_rating_weeds_digging": "On creuse…",
-	"ww_rating_weeds_rows_capped": "{count} lignes affichées · il y en a d’autres",
+	"ww_rating_weeds_rows_capped": "{count} lignes affichées · et {more} de plus",
 	"ww_rating_weeds_sources": "Données de",
 	"ww_rating_weeds_source_open": "Ouvrir la page sur {name}",
 	"ww_rating_weeds_source_fills": "{filled} publiés",
@@ -270,22 +270,8 @@
 			}
 		}
 	],
-	"ww_rating_weeds_rows_filtered": [
-		{
-			"declarations": [
-				"input shown",
-				"input total",
-				"local totalPlural = total: plural"
-			],
-			"selectors": [
-				"totalPlural"
-			],
-			"match": {
-				"totalPlural=one": "{shown} sur {total} ligne",
-				"totalPlural=*": "{shown} sur {total} lignes"
-			}
-		}
-	],
+	"ww_rating_weeds_rows_filtered": "{shown} sur {total} lignes",
+	"ww_rating_weeds_rows_filtered_more": "{shown} sur les {total} affichées · {more} de plus non consultées",
 	"ww_rating_feedback_label": "Commentaires sur cette notation",
 	"ww_rating_feedback_open": "Vos commentaires, svp 📣️",
 	"ww_rating_feedback_message_label": "Qu’est-ce qui semble faux, ou qu’est-ce qui manque ?",

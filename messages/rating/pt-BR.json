@@ -60,7 +60,7 @@
 	"ww_rating_weeds_failed": "Não foi possível carregar esta tabela.",
 	"ww_rating_weeds_retry": "Tentar novamente",
 	"ww_rating_weeds_digging": "Cavando…",
-	"ww_rating_weeds_rows_capped": "{count} linhas exibidas · há mais",
+	"ww_rating_weeds_rows_capped": "{count} linhas exibidas · e mais {more}",
 	"ww_rating_weeds_sources": "Dados de",
 	"ww_rating_weeds_source_open": "Abrir a página em {name}",
 	"ww_rating_weeds_source_fills": "{filled} publicados",
@@ -270,22 +270,8 @@
 			}
 		}
 	],
-	"ww_rating_weeds_rows_filtered": [
-		{
-			"declarations": [
-				"input shown",
-				"input total",
-				"local totalPlural = total: plural"
-			],
-			"selectors": [
-				"totalPlural"
-			],
-			"match": {
-				"totalPlural=one": "{shown} de {total} linha",
-				"totalPlural=*": "{shown} de {total} linhas"
-			}
-		}
-	],
+	"ww_rating_weeds_rows_filtered": "{shown} de {total} linhas",
+	"ww_rating_weeds_rows_filtered_more": "{shown} das {total} exibidas · mais {more} não consultadas",
 	"ww_rating_feedback_label": "Comentários sobre esta classificação",
 	"ww_rating_feedback_open": "Feedback, por favor 📣️",
 	"ww_rating_feedback_message_label": "O que parece errado, ou o que está faltando?",
