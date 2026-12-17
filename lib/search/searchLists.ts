@@ -58,11 +58,8 @@ export function orderRows(items: SearchListItem[], order: SearchOrder, query = "
 		.map((e) => e.item);
 }
 
-/** The API's ceiling for a key-less list; the bar narrows by asking again, never by paging. */
-export const LIST_LIMIT = 50;
-
-/** The projects list refuses a shorter name search; shorter words filter the page already held. */
-export const MIN_PROJECT_QUERY = 3;
+/** The lists refuse a shorter name search; shorter words filter the page already held. */
+export const MIN_NAME_QUERY = 3;
 
 const listQuery = (query: string, order: SearchOrder, extra: Record<string, string>) => {
 	const params = new URLSearchParams(extra);
@@ -83,7 +80,8 @@ export async function loadOrgList(
 ): Promise<SearchListItem[]> {
 	// Empty, not a fetch at "/undefined".
 	if (!endpoints.organizations) return [];
-	const endpoint = `${endpoints.organizations}?${listQuery(query, order, { fields: "organizationKey,organizationName,primaryStakeholderCategory,rating", limit: String(LIST_LIMIT) })}`;
+	const words = query.trim().length >= MIN_NAME_QUERY ? query : "";
+	const endpoint = `${endpoints.organizations}?${listQuery(words, order, {})}`;
 
 	try {
 		const res = await fetch(endpoint, { signal });
@@ -117,7 +115,7 @@ export async function loadProjectList(
 ): Promise<SearchListItem[]> {
 	if (!endpoints.projects) return [];
 	// scored: only projects the published run scored.
-	const words = query.trim().length >= MIN_PROJECT_QUERY ? query : "";
+	const words = query.trim().length >= MIN_NAME_QUERY ? query : "";
 	const endpoint = `${endpoints.projects}?${listQuery(words, order, { scored: "true" })}`;
 
 	try {

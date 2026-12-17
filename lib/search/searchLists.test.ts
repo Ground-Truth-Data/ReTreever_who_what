@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LIST_LIMIT, MIN_PROJECT_QUERY, loadMostViewed, loadOrgList, loadProjectList, orderRows } from "./searchLists";
+import { MIN_NAME_QUERY, loadMostViewed, loadOrgList, loadProjectList, orderRows } from "./searchLists";
 import type { SearchListItem } from "./searchTypes";
 
 const ENDPOINTS = { organizations: "/api/who/organizations", projects: "/api/what/projects" };
@@ -12,17 +12,13 @@ function fetchReturning(body: unknown, ok = true) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("loadOrgList", () => {
-	it("asks for one capped page best rated first, with the key, name, category and final score", async () => {
+	it("asks for the best rated first and names no columns or page size", async () => {
 		const fetch = fetchReturning({ organizations: [] });
 		await loadOrgList(fetch, ENDPOINTS);
 		expect(fetch).toHaveBeenCalledTimes(1);
 		const url = new URL(fetch.mock.calls[0][0] as string, "http://x");
 		expect(url.pathname).toBe("/api/who/organizations");
-		expect(Object.fromEntries(url.searchParams)).toEqual({
-			fields: "organizationKey,organizationName,primaryStakeholderCategory,rating",
-			sort: "rating",
-			limit: String(LIST_LIMIT),
-		});
+		expect(Object.fromEntries(url.searchParams)).toEqual({ sort: "rating" });
 	});
 
 	it("asks the server for the panel's order; A–Z is the server's unsorted answer", async () => {
@@ -34,13 +30,14 @@ describe("loadOrgList", () => {
 		expect(sort(1)).toBeNull();
 	});
 
-	it("hands the bar's words to the server, and sends none for a blank bar", async () => {
+	it("hands the bar's words to the server once they are long enough, and sends none for a blank or short bar", async () => {
 		const fetch = fetchReturning({ organizations: [] });
 		await loadOrgList(fetch, ENDPOINTS, "  eden & co ");
 		await loadOrgList(fetch, ENDPOINTS, "   ");
+		await loadOrgList(fetch, ENDPOINTS, "x".repeat(MIN_NAME_QUERY - 1));
+		await loadOrgList(fetch, ENDPOINTS, "x".repeat(MIN_NAME_QUERY));
 		const q = (n: number) => new URL(fetch.mock.calls[n][0] as string, "http://x").searchParams.get("q");
-		expect(q(0)).toBe("eden & co");
-		expect(q(1)).toBeNull();
+		expect([q(0), q(1), q(2), q(3)]).toEqual(["eden & co", null, null, "x".repeat(MIN_NAME_QUERY)]);
 	});
 
 	it("maps a row to key, name, hint and the 0–100 rating as sent; by rating, best first and unscored last", async () => {
@@ -108,11 +105,11 @@ describe("loadProjectList", () => {
 
 	it("sends no name search shorter than the API accepts", async () => {
 		const fetch = fetchReturning({ projects: [] });
-		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_PROJECT_QUERY - 1));
-		await loadProjectList(fetch, ENDPOINTS, ` ${"x".repeat(MIN_PROJECT_QUERY - 1)} `);
-		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_PROJECT_QUERY));
+		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_NAME_QUERY - 1));
+		await loadProjectList(fetch, ENDPOINTS, ` ${"x".repeat(MIN_NAME_QUERY - 1)} `);
+		await loadProjectList(fetch, ENDPOINTS, "x".repeat(MIN_NAME_QUERY));
 		const asked = fetch.mock.calls.map((c) => new URL(c[0] as string, "http://x").searchParams.get("q"));
-		expect(asked).toEqual([null, null, "x".repeat(MIN_PROJECT_QUERY)]);
+		expect(asked).toEqual([null, null, "x".repeat(MIN_NAME_QUERY)]);
 	});
 
 	it("maps a row to key, name and rating, keeping the server's order", async () => {
