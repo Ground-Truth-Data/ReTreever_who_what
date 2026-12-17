@@ -72,7 +72,7 @@ let {
 						</span>
 					{/if}
 					{#if a.filled === 0}
-						<span class="shown">{m.ww_rating_weeds_not_published()}</span>
+						<span class="shown">{a.arrived ? m.ww_rating_weeds_note_arrived({ count: fullCount(a.arrived), n: a.arrived }) : m.ww_rating_weeds_not_published()}</span>
 					{:else if a.withheld}
 						<span class="shown">{ON_MAP.has(a.field) ? m.ww_rating_panel_on_map() : m.ww_rating_panel_withheld()}</span>
 					{:else}
@@ -87,6 +87,7 @@ let {
 							{/if}
 						</span>
 					{/if}
+					{#if a.arrived && a.filled > 0}<small class="in">{m.ww_rating_weeds_note_arrived({ count: fullCount(a.arrived), n: a.arrived })}</small>{/if}
 					{#if a.shared}<small class="in">{m.ww_rating_weeds_note_shared()}</small>{/if}
 					{#if a.byLength && cellState(a) === "partial"}<small class="in">{m.ww_rating_weeds_note_length()}</small>{/if}
 					{#if cellState(a) === "unearned"}<small class="in">{m.ww_rating_weeds_state_unearned()}</small>{/if}

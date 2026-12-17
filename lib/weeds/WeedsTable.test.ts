@@ -1,5 +1,6 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
+import { m } from "$parent/src/lib/paraglide/messages";
 import WeedsTable from "./WeedsTable.svelte";
 import type { WeedsAttribute } from "../whoWhatTypes";
 
@@ -108,5 +109,23 @@ describe("an open layer's rows", () => {
 		expect(rowOf(out, "LandTable.landName")).not.toMatch(/\bdim\b/);
 		expect(rowOf(out, "LandTable.hectares")).toMatch(/\bdim\b/);
 		expect(rowOf(out, "LandTable.country")).toMatch(/\bdim\b/);
+	});
+});
+
+describe("records that arrived after the score", () => {
+	it("a row only they fill reads as waiting, not as unpublished", () => {
+		const row = rowOf(html({ attributes: [attr("ClaimTable.claimQty", { arrived: 1 })] }), "ClaimTable.claimQty");
+		expect(row).toContain(m.ww_rating_weeds_note_arrived({ count: "1", n: 1 }));
+		expect(row).not.toContain(m.ww_rating_weeds_not_published());
+	});
+
+	it("a row some records already fill keeps its value and adds the waiting note", () => {
+		const row = rowOf(html({ attributes: [attr("PlantingTable.plantedQty", { kind: "number", example: 15000, filled: 331, pointsAwarded: 993, pointsAvailable: 1101, arrived: 4 })] }), "PlantingTable.plantedQty");
+		expect(row).toContain("15,000");
+		expect(row).toContain(m.ww_rating_weeds_note_arrived({ count: "4", n: 4 }));
+	});
+
+	it("a row with nothing newer says nothing of it", () => {
+		expect(rowOf(html({ attributes }), "PlantingTable.plantedQty")).not.toContain(m.ww_rating_weeds_note_arrived({ count: "1", n: 1 }));
 	});
 });

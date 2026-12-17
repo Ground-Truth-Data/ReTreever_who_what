@@ -73,6 +73,8 @@ export type WeedsAttribute = {
 	pointsAvailable: number | null;
 	filled: number;
 	records: number;
+	/** Only when some record filling this arrived after the score read its entity's records: how many. They are in no other count, and earn from the next scoring. */
+	arrived?: number;
 	sources: string[];
 	/**
 	 * Only on a table whose records hang off a project, where a project with no record of it still loses the points:

@@ -72,6 +72,22 @@
 	"ww_rating_weeds_state_published": "Published",
 	"ww_rating_weeds_state_partial": "In some records",
 	"ww_rating_weeds_state_unearned": "Earns no points",
+	"ww_rating_weeds_note_arrived": [
+		{
+			"declarations": [
+				"input count",
+				"input n",
+				"local nPlural = n: plural"
+			],
+			"selectors": [
+				"nPlural"
+			],
+			"match": {
+				"nPlural=one": "{count} added since the last scoring; counts from the next",
+				"nPlural=*": "{count} added since the last scoring; counts from the next"
+			}
+		}
+	],
 	"ww_rating_weeds_note_shared": "Counted once for each project it appears in",
 	"ww_rating_weeds_note_length": "Earns more the more it says",
 	"ww_rating_weeds_state_missing": "Missing",
