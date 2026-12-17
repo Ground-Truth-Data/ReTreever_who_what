@@ -18,7 +18,7 @@ import {
 	tween,
 	type AttributeCounts,
 } from "./tallyMath";
-import { fullCount, shortCount } from "./weedsFormat";
+import { formatShare, fullCount, shortCount } from "./weedsFormat";
 import { downloadSummary } from "../rating/summaryExport";
 import type { ScoreTally } from "../whoWhatTypes";
 import { m } from "$parent/src/lib/paraglide/messages";
@@ -103,7 +103,6 @@ const csv = () => name && downloadSummary({ name, url: location.href, tally, cou
 
 const one = (n: number) => n.toFixed(1);
 const bigText = $derived(heroScore(tally.rating ?? tally.score ?? 0));
-const pair = (a: number, b: number) => `${fullCount(a)} / ${fullCount(b)}`;
 const litValue = $derived(lineValue(lit, k));
 
 // The strip's two lines: the table in hand, then the whole walk on one line.
@@ -176,7 +175,7 @@ const status = $derived.by(() => {
 							{#if typeof value === "string"}
 								<span class="num">{value}</span>
 							{:else}
-								<span class="num" title={pair(block.line.awarded, block.line.available)}>{shortCount(value.awarded)} / {shortCount(value.available)}</span>
+								<span class="num"><b class="pct">{formatShare(value.awarded, value.available)}</b> <small>{shortCount(value.awarded)} / {shortCount(value.available)}</small></span>
 							{/if}
 						</span>
 					</li>
@@ -510,6 +509,15 @@ const status = $derived.by(() => {
 	.lab .num {
 		color: var(--rt-cream-dim);
 		white-space: nowrap;
+	}
+
+	.lab .pct {
+		color: var(--rt-cream);
+		font-weight: 700;
+	}
+
+	.lab .num small {
+		font-size: 12px;
 	}
 
 	.seg.lit {

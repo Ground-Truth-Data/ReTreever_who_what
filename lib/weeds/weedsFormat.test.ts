@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY, attributeText, cellText, filterAttributes, formatCell, formatMoney, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, suppliedBy, symbolCount } from "./weedsFormat";
+import { EMPTY, attributeText, cellText, filterAttributes, formatCell, formatMoney, formatShare, formatWeedsDate, fullCount, linkLabel, shortCount, splitPublished, suppliedBy, symbolCount } from "./weedsFormat";
 import type { WeedsAttribute, WeedsColumn } from "../whoWhatTypes";
 
 const lang = vi.hoisted(() => ({ locale: "en" }));
@@ -160,5 +160,27 @@ describe("suppliedBy", () => {
 	it("a pressed platform keeps the rows it supplied, and none pressed keeps all", () => {
 		expect(suppliedBy(rows, "o").map((r) => r.projectKey)).toEqual(["a", "c"]);
 		expect(suppliedBy(rows, null)).toEqual(rows);
+	});
+});
+
+describe("formatShare", () => {
+	it("has no share where nothing is on offer", () => {
+		expect(formatShare(0, 0)).toBeNull();
+		expect(formatShare(5, null)).toBeNull();
+		expect(formatShare(null, 5)).toBeNull();
+	});
+
+	it("never reads something earned as nothing, or something short as all", () => {
+		expect(formatShare(0, 840)).toBe("0%");
+		expect(formatShare(740, 4_237_940)).toBe("<0.1%");
+		expect(formatShare(8399, 8400)).toBe(">99.9%");
+		expect(formatShare(840, 840)).toBe("100%");
+		expect(formatShare(999_600, 1_000_000)).not.toBe("100%");
+	});
+
+	it("keeps a decimal only where it tells the reader something", () => {
+		expect(formatShare(189, 840)).toBe("23%");
+		expect(formatShare(14, 840)).toBe("1.7%");
+		expect(formatShare(838, 840)).not.toBe("100%");
 	});
 });

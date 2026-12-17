@@ -1,6 +1,6 @@
 // What a layer says about its attributes: the state of each, the layer's own totals, and the noun its records go by.
 import { m } from "$parent/src/lib/paraglide/messages";
-import { fullCount } from "./weedsFormat";
+import { formatShare, fullCount } from "./weedsFormat";
 import type { WeedsAttribute } from "../whoWhatTypes";
 
 export type CellState = "published" | "partial" | "unearned" | "missing";
@@ -33,6 +33,7 @@ export function cellName(name: string, a: Pick<WeedsAttribute, "filled" | "point
 	return m.ww_rating_weeds_cell_label({
 		name,
 		state: STATE_WORDS[cellState(a)](),
+		share: formatShare(a.pointsAwarded, a.pointsAvailable) ?? "",
 		earned: points(a.pointsAwarded),
 		available: points(a.pointsAvailable),
 	});

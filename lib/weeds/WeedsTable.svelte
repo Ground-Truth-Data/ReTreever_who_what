@@ -4,7 +4,7 @@
 // from the first paint.
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
-import { attributeText, EMPTY, fullCount } from "./weedsFormat";
+import { attributeText, EMPTY, formatShare, fullCount } from "./weedsFormat";
 import { cellState, recordsOf } from "./weedsLayers";
 import { safeHref } from "./safeHref";
 import type { WeedsAttribute } from "../whoWhatTypes";
@@ -95,8 +95,9 @@ let {
 					{#if a.pointsAwarded === null || a.pointsAvailable === null}
 						{EMPTY}
 					{:else}
-						<b class="earned">{fullCount(a.pointsAwarded)}</b>
-						<span class="of">/ {fullCount(a.pointsAvailable)}</span>
+						{@const share = formatShare(a.pointsAwarded, a.pointsAvailable)}
+						<b class="earned">{share ?? EMPTY}</b>
+						<span class="of">{m.ww_rating_tally_total({ earned: fullCount(a.pointsAwarded), offered: fullCount(a.pointsAvailable) })}</span>
 					{/if}
 				</td>
 			</tr>
@@ -150,7 +151,7 @@ let {
 
 	thead th.points,
 	td.points {
-		width: 8.5rem;
+		width: 9.5rem;
 		padding-right: 0;
 		text-align: right;
 		white-space: nowrap;
@@ -279,7 +280,9 @@ let {
 	}
 
 	.of {
-		font-size: 13.5px;
+		display: block;
+		margin-top: 1px;
+		font-size: 13px;
 		color: color-mix(in srgb, var(--rtvr-on-dark) 62%, transparent);
 		font-variant-numeric: tabular-nums;
 	}

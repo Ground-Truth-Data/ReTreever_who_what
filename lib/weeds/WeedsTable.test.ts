@@ -64,7 +64,7 @@ describe("an open layer's rows", () => {
 	it("an attribute no record fills is a dimmed row of its own, with none of its points", () => {
 		const row = rowOf(html({ attributes }), "PlantingTable.unitType");
 		expect(row).toMatch(/<tr[^>]*class="[^"]*\bnone\b/);
-		expect(row).toMatch(/class="earned[^"]*">0</);
+		expect(row).toMatch(/class="earned[^"]*">0%</);
 		expect(row).not.toMatch(/<a /);
 	});
 

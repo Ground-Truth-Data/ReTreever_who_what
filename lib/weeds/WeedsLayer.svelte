@@ -5,7 +5,7 @@ import shovelUrl from "../assets/pub-Rtvr/rating/shovel-highballer.webp";
 import { m } from "$parent/src/lib/paraglide/messages";
 import { attributeLabel } from "./columnLabels";
 import { cellName, cellState, earnedShare, layerTotals, SMALL_LAYER } from "./weedsLayers";
-import { EMPTY, fullCount } from "./weedsFormat";
+import { EMPTY, formatShare, fullCount } from "./weedsFormat";
 import { TABLE_LABELS } from "./tallyMath";
 import WeedsTable from "./WeedsTable.svelte";
 import WeedsExtras from "./WeedsExtras.svelte";
@@ -58,7 +58,6 @@ let {
 const bodyId = $props.id();
 const totals = $derived(answer ? layerTotals(answer.attributes) : null);
 const name = $derived(TABLE_LABELS[table]);
-const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 </script>
 
 <article class="layer" class:open class:bare={totals !== null && totals.filled === 0} id="layer-{table}" data-table={table} hidden={gone}>
@@ -72,7 +71,10 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 				{/if}
 			</span>
 			<span class="pts">
-				{#if totals}<b>{fullCount(totals.earned)}</b> <span>/ {fullCount(totals.worth)}</span>{/if}
+				{#if totals}
+					<b>{formatShare(totals.earned, totals.worth) ?? EMPTY}</b>
+					<span class="raw">{m.ww_rating_tally_total({ earned: fullCount(totals.earned), offered: fullCount(totals.worth) })}</span>
+				{/if}
 				<em>{open ? m.ww_rating_weeds_close() : m.ww_rating_weeds_dig_in()}</em>
 			</span>
 		</button>
@@ -102,7 +104,7 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 							onclick={() => oncell(a.field)}
 						>
 							{attributeLabel(a)}
-							<small>{points(a.pointsAwarded)} / {points(a.pointsAvailable)}</small>
+							<small>{formatShare(a.pointsAwarded, a.pointsAvailable) ?? EMPTY}</small>
 						</button>
 					{/each}
 				</div>
@@ -217,6 +219,11 @@ const points = (n: number | null) => (n === null ? EMPTY : fullCount(n));
 		font-weight: 400;
 		font-size: 27px;
 		color: var(--color-gold-shard);
+	}
+
+	.pts .raw {
+		display: block;
+		font-size: 13px;
 	}
 
 	.pts em {

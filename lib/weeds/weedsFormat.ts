@@ -31,6 +31,28 @@ export function shortCount(n: number): string {
 	return Math.abs(whole) >= 10_000 ? compactFormat().format(whole) : fullCount(whole);
 }
 
+const shares = new Map<string, Intl.NumberFormat>();
+function shareFormat(digits: number): Intl.NumberFormat {
+	const key = `${getLocale()}:${digits}`;
+	let format = shares.get(key);
+	if (!format) shares.set(key, (format = new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 0, maximumFractionDigits: digits })));
+	return format;
+}
+
+/**
+ * The share of its points something earned: "42.9%", whole above ten. Never rounds to a lie: any
+ * earning reads at least "<0.1%", anything short of all at most ">99.9%". Null where nothing is on offer.
+ */
+export function formatShare(earned: number | null, available: number | null): string | null {
+	if (earned === null || available === null || available <= 0) return null;
+	if (earned <= 0) return shareFormat(0).format(0);
+	if (earned >= available) return shareFormat(0).format(1);
+	const share = earned / available;
+	if (share < 0.001) return `<${shareFormat(1).format(0.001)}`;
+	if (share > 0.999) return `>${shareFormat(1).format(0.999)}`;
+	return shareFormat(share >= 0.1 && share < 0.99 ? 0 : 1).format(share);
+}
+
 const SYMBOLS = ["", "K", "M", "B", "T"];
 const tenths = new Map<string, Intl.NumberFormat>();
 
