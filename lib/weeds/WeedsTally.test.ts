@@ -106,15 +106,24 @@ describe("the claim the number uses", () => {
 	const foot = (html: string) => html.slice(html.indexOf('class="trace-end'));
 
 	it("names the claim and links the page it was made on, in a new tab", () => {
-		const html = foot(draw({ tally: withClaim({ trees: 170000000, at: "2024-03-12T00:00:00.000Z", page: "https://example.org/about" }) }));
+		const html = foot(draw({ tally: withClaim({ trees: 170000000, at: "2024-03-12T00:00:00.000Z", page: "https://example.org/about", years: null }) }));
 		expect(html).toContain("170,000,000");
 		expect(html).toMatch(/<a href="https:\/\/example\.org\/about"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
 	});
 
 	it("shows the size with no link when no public page holds the claim", () => {
-		const html = foot(draw({ tally: withClaim({ trees: 5000, at: null, page: null }) }));
+		const html = foot(draw({ tally: withClaim({ trees: 5000, at: null, page: null, years: null }) }));
 		expect(html).toContain("5,000");
 		expect(html.match(/<a /g)).toHaveLength(1);
+	});
+
+	it("lists each year with its own link when the figure is years added up, and offers no link for the sum", () => {
+		const html = foot(draw({ tally: withClaim({ trees: 250000, at: null, page: null, years: [{ from: 2022, to: 2022, trees: 100000, page: "https://example.org/2022" }, { from: 2023, to: 2024, trees: 150000, page: null }] }) }));
+		expect(html).toContain("250,000");
+		expect(html).toContain("100,000");
+		expect(html).toContain("150,000");
+		expect(html.match(/<li/g)).toHaveLength(2);
+		expect(html.match(/href="https:\/\/example\.org/g)).toHaveLength(1);
 	});
 
 	it("says there is no claim on file when the score counts none, with no ratio step in the chain", () => {
@@ -124,7 +133,7 @@ describe("the claim the number uses", () => {
 	});
 
 	it("adds the ratio step when a reviewed claim is counted", () => {
-		const t = { ...withClaim({ trees: 10, at: null, page: null }), org: { ...org.org!, reviewed: true, ratio: 0.5, claim: { trees: 10, at: null, page: null } } };
+		const t = { ...withClaim({ trees: 10, at: null, page: null, years: null }), org: { ...org.org!, reviewed: true, ratio: 0.5, claim: { trees: 10, at: null, page: null, years: null } } };
 		expect(card(draw({ tally: t }))).toMatch(/<li class="claim\b/);
 	});
 

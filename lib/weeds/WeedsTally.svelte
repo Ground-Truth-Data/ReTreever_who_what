@@ -96,6 +96,7 @@ const claim = $derived(tally.kind === "org" ? tally.org?.claim : undefined);
 const claimLine = $derived.by(() => {
 	if (!claim) return null;
 	const trees = fullCount(claim.trees);
+	if (claim.years) return m.ww_rating_tally_claim_years({ trees });
 	if (!claim.at) return m.ww_rating_tally_claim_undated({ trees });
 	return m.ww_rating_tally_claim_stated({ trees, date: new Intl.DateTimeFormat(getLocale(), { dateStyle: "long" }).format(new Date(claim.at)) });
 });
@@ -215,6 +216,16 @@ const status = $derived.by(() => {
 <div class="trace-end">
 	{#if place}<p class="ranked">{place.ranked}</p>{/if}
 	{#if claimLine}<p class="claim">{claimLine}</p>{:else if claim === null}<p class="claim">{m.ww_rating_tally_claim_none()}</p>{/if}
+	{#if claim?.years}
+		<ul class="years">
+			{#each claim.years as y (y.from + "-" + y.to)}
+				<li>
+					{m.ww_rating_tally_claim_year({ period: y.from === y.to ? String(y.from) : `${y.from}–${y.to}`, trees: fullCount(y.trees) })}
+					{#if y.page}<a href={y.page} target="_blank" rel="noopener noreferrer">{m.ww_rating_tally_claim_page()}</a>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
 	<p class="links">
 		{#if traceHref}<a href={traceHref}>{m.ww_rating_trace_link()}</a>{/if}
 		{#if claim?.page}<a href={claim.page} target="_blank" rel="noopener noreferrer">{m.ww_rating_tally_claim_page()}</a>{/if}
@@ -699,6 +710,24 @@ const status = $derived.by(() => {
 	.claim {
 		color: var(--rt-cream-dim);
 		font-size: 15px;
+	}
+
+	.years {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--rt-cream-dim);
+		font-size: 15px;
+	}
+
+	.years a {
+		margin-left: 8px;
+		color: var(--color-gold-bar);
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.links {

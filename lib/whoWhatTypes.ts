@@ -165,8 +165,11 @@ export type ScoreAnswer = {
 		undisclosed: number | null;
 		reviewed: boolean;
 		ratio: number | null;
-		/** The biggest claim the score counts: trees, ISO date it was made, the page it was made on (null when none is public); null when the score counts no claim. */
-		claim: { trees: number; at: string | null; page: string | null } | null;
+		/**
+		 * What the score counts: trees, ISO date it was made, the page it was made on (null when none is public); null when it counts no claim.
+		 * `years` is set when the figure is yearly claims added up: each year or span with its trees and its own page, and no date or page for the sum.
+		 */
+		claim: { trees: number; at: string | null; page: string | null; years: { from: number; to: number; trees: number; page: string | null }[] | null } | null;
 	};
 	/**
 	 * Where the score ranks in the published run; null when unranked. `group` is the role id the org was ranked in,
