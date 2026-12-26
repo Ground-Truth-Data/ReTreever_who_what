@@ -389,9 +389,13 @@ const status = $derived.by(() => {
 		transition-delay: 750ms;
 	}
 
+	/* Turning the art leaves its box 14px tall while it draws 24px, so the row holds the drawn height. */
 	.chain li.then {
-		display: block;
-		height: 16px;
+		display: flex;
+		align-items: center;
+		box-sizing: border-box;
+		height: 34px;
+		padding-top: 8px;
 	}
 
 	/* The art points left; turned, it points down the steps. */
