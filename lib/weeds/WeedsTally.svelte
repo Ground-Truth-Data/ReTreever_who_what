@@ -6,6 +6,7 @@
 import RatingNumber from "../rating/RatingNumber.svelte";
 import { heroScore } from "../rating/heroScore";
 import GithubMark from "./GithubMark.svelte";
+import arrowGold from "$rig/assets/arrowIconGold.webp";
 import {
 	TABLE_LABELS,
 	chainSteps,
@@ -143,7 +144,7 @@ const status = $derived.by(() => {
 		<div class="big"><RatingNumber text={bigText} outOf={100} /></div>
 		<ol class="chain">
 			{#each steps as step, i (step.key)}
-				{#if i > 0}<li class="then" aria-hidden="true"><span class="arrow"></span></li>{/if}
+				{#if i > 0}<li class="then" aria-hidden="true"><img src={arrowGold} alt="" /></li>{/if}
 				{#if step.key === "rating" && step.sum && rule}
 					<li class="rating sum">
 						<span class="rule">{rule}</span>
@@ -390,17 +391,16 @@ const status = $derived.by(() => {
 
 	.chain li.then {
 		display: block;
-		height: 14px;
+		height: 16px;
 	}
 
-	.chain .arrow {
-		display: block;
-		width: 8px;
-		height: 8px;
-		margin: 1px 0 0 6px;
-		border-right: 2px solid var(--color-gold-bar);
-		border-bottom: 2px solid var(--color-gold-bar);
-		transform: rotate(45deg);
+	/* The art points left; turned, it points down the steps. */
+	.chain .then img {
+		height: 14px;
+		width: auto;
+		margin-left: 4px;
+		opacity: 0.9;
+		transform: rotate(-90deg);
 	}
 
 	.chain li.rating {
