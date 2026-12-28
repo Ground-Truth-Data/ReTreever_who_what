@@ -21,8 +21,7 @@ const tally = (kind: "org" | "project"): ScoreTally => ({
 	scoreRunId: "run-1",
 	scoredAt: "2026-11-23T13:33:43.001Z",
 	reconciled: true,
-	org: null,
-} as ScoreTally);
+});
 
 beforeAll(() => {
 	vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });

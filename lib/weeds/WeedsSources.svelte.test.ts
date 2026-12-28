@@ -17,8 +17,8 @@ const attr = (field: string, filled: number, sources: string[]): WeedsAttribute 
 });
 
 const platforms = [
-	{ name: "Arbor Atlas", mark: 0, page: "https://arbor.example/p/7" },
-	{ name: "Rootbook", mark: 3, page: null },
+	{ name: "Arbor Atlas", id: "arbor", mark: 0, page: "https://arbor.example/p/7" },
+	{ name: "Rootbook", id: "rootbook", mark: 3, page: null },
 ];
 const attributes = [
 	attr("LandTable.landName", 2, ["Arbor Atlas", "Rootbook"]),
@@ -83,7 +83,7 @@ describe("the legend's page links", () => {
 	});
 
 	it("a page that is not http or https draws no link", () => {
-		const { target } = legend({ platforms: [{ name: "Arbor Atlas", mark: 0, page: "javascript:alert(1)" }] });
+		const { target } = legend({ platforms: [{ name: "Arbor Atlas", id: "arbor", mark: 0, page: "javascript:alert(1)" }] });
 		expect(target.querySelector("a")).toBeNull();
 	});
 });
@@ -130,7 +130,7 @@ describe("a platform's mark", () => {
 
 	it("a place past the last mark draws nothing, never another platform's shape", () => {
 		const loud = vi.spyOn(console, "error").mockImplementation(() => {});
-		const { chips } = legend({ platforms: [{ name: "Arbor Atlas", mark: 0 }, { name: "Zed", mark: MARKS.length }] });
+		const { chips } = legend({ platforms: [{ name: "Arbor Atlas", id: "arbor", mark: 0, page: null }, { name: "Zed", id: "zed", mark: MARKS.length, page: null }] });
 		expect(chips[0].querySelector("svg")).not.toBeNull();
 		expect(chips[1].querySelector("svg")).toBeNull();
 		expect(loud).toHaveBeenCalled();

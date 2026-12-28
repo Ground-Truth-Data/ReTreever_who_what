@@ -277,6 +277,8 @@ function holdName(item: SearchListItem) {
 // svelte-ignore state_referenced_locally
 const heldName = record === null && typeof location !== "undefined" ? pickedNameFor(location) : "";
 
+// Seeded once so the first paint carries the name; the effect below follows a later record.
+// svelte-ignore state_referenced_locally
 let query = $state(record?.name ?? "");
 $effect(() => {
 	if (record) query = record.name;
