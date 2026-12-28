@@ -32,7 +32,8 @@ const org: ScoreTally = {
 
 const withClaim = (claim: NonNullable<ScoreTally["org"]>["claim"]): ScoreTally => ({ ...org, org: { ...org.org!, claim } });
 const draw = (props: Partial<{ litIndex: number; landed: boolean; traceHref: string; name: string; tally: ScoreTally }> = {}) =>
-	render(WeedsTally, { props: { tally: org, litIndex: 0, visible: true, ...props } }).body.replace(/<!--[\s\S]*?-->/g, "");
+	render(WeedsTally, { props: { tally: org, litIndex: 0, visible: true, open: {}, onpick: () => {}, ...props } }).body.replace(/<!--[\s\S]*?-->/g, "");
+const blocks = (html: string) => [...html.matchAll(/<button[^>]*class="seg\b[^>]*>/g)].map((x) => x[0]);
 const card = (html: string) => html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
 const strip = (html: string) => {
 	const end = html.indexOf('class="trace-end');
@@ -47,7 +48,7 @@ describe("the tally card", () => {
 		expect(html).toContain("6 ÷ 7");
 		expect(html).toContain("meaning");
 		expect(html).not.toMatch(/<li class="(possible|filled|share)\b/);
-		expect(html.match(/<li class="seg\b/g)).toHaveLength(7);
+		expect(html.match(/<button[^>]*class="seg\b/g)).toHaveLength(7);
 		expect(html).not.toMatch(/class="[^"]*\bwait\b/);
 		expect(html).toContain("85.7");
 		expect(card(html)).toContain("How 86 adds up");
@@ -57,10 +58,21 @@ describe("the tally card", () => {
 		expect(html).not.toContain(">·<");
 	});
 
+	it("makes each table block a button that names its layer and says whether it is open", () => {
+		const shut = blocks(card(draw()));
+		expect(shut).toHaveLength(7);
+		expect(shut.every((b) => b.includes('aria-expanded="false"'))).toBe(true);
+		expect(shut[1]).toContain('aria-controls="layer-crop"');
+		const crop = blocks(card(render(WeedsTally, { props: { tally: org, litIndex: 0, visible: true, open: { crop: true }, onpick: () => {} } }).body));
+		expect(crop.filter((b) => b.includes('aria-expanded="true"'))).toHaveLength(1);
+		expect(crop[1]).toContain('aria-expanded="true"');
+		expect(card(draw())).not.toMatch(/<div class="face"[^>]*aria-hidden/);
+	});
+
 	it("lights one line, the table in hand", () => {
 		for (const litIndex of [0, 3]) {
 			const html = card(draw({ litIndex }));
-			expect(html.match(/<li class="[^"]*\blit\b/g)).toHaveLength(1);
+			expect(html.match(/<button[^>]*class="[^"]*\blit\b/g)).toHaveLength(1);
 		}
 	});
 
@@ -81,7 +93,7 @@ describe("the tally card", () => {
 	it("offers the summary to print or download only when it can name the record, in the card and the strip", () => {
 		expect(draw()).not.toContain('class="export');
 		const html = draw({ name: "Plant for the Planet" });
-		expect(card(html).match(/<button/g)).toHaveLength(2);
+		expect(card(html).match(/<button(?![^>]*class="seg)/g)).toHaveLength(2);
 		expect(html.match(/class="export/g)).toHaveLength(2);
 	});
 

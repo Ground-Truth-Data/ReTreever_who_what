@@ -10,6 +10,13 @@ const SHAPES = {
 	cross: { w: 12, d: "M4.3 1h3.4v3.3H11v3.4H7.7V11H4.3V7.7H1V4.3h3.3z" },
 	pill: { w: 18, d: "M5.4 2.4h7.2a3.6 3.6 0 0 1 0 7.2H5.4a3.6 3.6 0 0 1 0-7.2z" },
 	hexagon: { w: 12, d: "M6 .9 10.5 3.4v5.2L6 11.1 1.5 8.6V3.4z" },
+	pentagon: { w: 12, d: "M6 .8 11 4.4 9.1 10.4H2.9L1 4.4z" },
+	sparkle: { w: 12, d: "M6 .6 7.4 4.6 11.4 6 7.4 7.4 6 11.4 4.6 7.4.6 6 4.6 4.6z" },
+	trapezoid: { w: 12, d: "M3 2.4h6l2.2 7.2H.8z" },
+	parallelogram: { w: 12, d: "M3.6 2.4h7.6L8.4 9.6H.8z" },
+	arrow: { w: 12, d: "M1 1.8h5.6L11 6l-4.4 4.2H1z" },
+	dome: { w: 12, d: "M.6 9.6a5.4 5.4 0 0 1 10.8 0z" },
+	octagon: { w: 12, d: "M4 1h4l3 3v4l-3 3H4L1 8V4z" },
 } as const;
 // Places 8 and 9 swap shapes so that 2 and 9, often on one page, are not both triangles.
 const ORDER: [keyof typeof SHAPES, "filled" | "hollow"][] = [
@@ -27,9 +34,16 @@ const ORDER: [keyof typeof SHAPES, "filled" | "hollow"][] = [
 	["cross", "hollow"],
 	["pill", "filled"],
 	["hexagon", "hollow"],
+	["pentagon", "filled"],
+	["sparkle", "hollow"],
+	["trapezoid", "filled"],
+	["parallelogram", "hollow"],
+	["arrow", "filled"],
+	["dome", "hollow"],
+	["octagon", "filled"],
 ];
 
-/** Fourteen marks: seven shapes, each filled and hollow. */
+/** Twenty-one marks: the first seven shapes filled and hollow, then seven more, each once. A place past them draws a plain chip. */
 export const MARKS = ORDER.map(([shape, fill]) => ({ shape, hollow: fill === "hollow", ...SHAPES[shape] }));
 
 export { mark };
@@ -56,10 +70,6 @@ let {
 } = $props();
 
 const labelId = $props.id();
-
-$effect(() => {
-	for (const p of platforms) if (!MARKS[p.mark]) console.error("weeds: no mark is drawn for platform place", p.mark);
-});
 
 const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sources.includes(name)).length;
 </script>
@@ -247,13 +257,14 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 	}
 
 	/* On a phone: one line that scrolls sideways, as the tabs do, so the table
-	   keeps its rows. The padding is the chips' touch room and their focus ring's. */
+	   keeps its rows. The strip's padding holds the 44px touch room the chips
+	   and links reach with ::before, and is paid back by its negative margin. */
 	@media (max-width: 1023px) {
 		.sources {
 			flex-wrap: nowrap;
 			gap: 6px;
-			margin: -6px -3px 0;
-			padding: 6px 3px;
+			margin: -10px -3px -4px;
+			padding: 10px 3px;
 			overflow-x: auto;
 			overscroll-behavior-x: contain;
 			scrollbar-width: none;
@@ -269,14 +280,19 @@ const fills = (name: string) => attributes.filter((a) => a.filled > 0 && a.sourc
 
 		.src-chip {
 			gap: 6px;
-			min-height: 44px;
 			padding: 3px 9px 3px 8px;
 			font-size: 13px;
 		}
 
+		.src-chip::before,
+		.src-open::before {
+			content: "";
+			position: absolute;
+			inset: -10px 0;
+		}
+
 		.src-open {
 			width: 44px;
-			min-height: 44px;
 		}
 
 		button.src-chip:focus-visible {

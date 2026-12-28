@@ -128,12 +128,17 @@ describe("a platform's mark", () => {
 		expect(new Set(drawn).size).toBe(2);
 	});
 
+	it("every place up to the twentieth has a mark", () => {
+		expect(MARKS.length).toBeGreaterThanOrEqual(21);
+	});
+
 	it("a place past the last mark draws nothing, never another platform's shape", () => {
 		const loud = vi.spyOn(console, "error").mockImplementation(() => {});
 		const { chips } = legend({ platforms: [{ name: "Arbor Atlas", id: "arbor", mark: 0, page: null }, { name: "Zed", id: "zed", mark: MARKS.length, page: null }] });
 		expect(chips[0].querySelector("svg")).not.toBeNull();
 		expect(chips[1].querySelector("svg")).toBeNull();
-		expect(loud).toHaveBeenCalled();
+		expect(chips[1].textContent).toContain("Zed");
+		expect(loud).not.toHaveBeenCalled();
 		loud.mockRestore();
 	});
 });

@@ -354,6 +354,7 @@ $effect(() => {
 
 let dog = $state<DogStage | null>(null);
 let weeds = $state<WeedsSection | null>(null);
+let openLayers = $state<Partial<Record<WeedsTable, true>>>({});
 let lessonHand = $state<LessonHand | null>(null);
 const lessonPlaying = $derived(lessonHand?.playing() ?? false);
 const pressHelp = () => (lessonPlaying ? lessonHand?.cancel() : void lessonHand?.play());
@@ -558,9 +559,9 @@ const longLockup = lockupSize.k > 1.1 * lockupWidth(TruthIsInRaw, TheWeedsRaw, D
 	{/snippet}
 
 	{#if weedsHref}
-		<WeedsSection bind:this={weeds} {tab} href={weedsHref} head={lockup} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} whereLand={routes.whereLand} />
+		<WeedsSection bind:this={weeds} bind:opened={openLayers} {tab} href={weedsHref} head={lockup} {onopenproject} onactive={(i) => (litIndex = i)} onanswer={(t, a) => (weedsAnswers = { ...weedsAnswers, [t]: a })} whoOrg={routes.whoOrg} whereLand={routes.whereLand} />
 		{#if tally}
-			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} rides={ledgerRides} traceHref={scoreHref} name={record?.name} {counts} />
+			<WeedsTally {tally} {litIndex} visible={tallyVisible || (land > 0 && land < 1)} landed={!travels || land >= 1} rides={ledgerRides} traceHref={scoreHref} name={record?.name} {counts} open={openLayers} onpick={(t) => void weeds?.lessonPick(t)} />
 		{/if}
 	{:else}
 		{@render lockup()}

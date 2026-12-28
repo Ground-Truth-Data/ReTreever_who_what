@@ -26,6 +26,7 @@ let {
 	onanswer = undefined,
 	whoOrg = undefined,
 	whereLand = undefined,
+	opened = $bindable({}),
 }: {
 	tab: "orgs" | "projects";
 	/** The host's URL for one table of this record. */
@@ -42,6 +43,8 @@ let {
 	whoOrg?: (key: string) => string;
 	/** A land's page on Where, for land links; absent, they are plain text. */
 	whereLand?: (segment: string) => string;
+	/** The layers now open. */
+	opened?: Partial<Record<WeedsTableName, true>>;
 } = $props();
 
 type Mark = { table: WeedsTableName; field: string };
@@ -52,7 +55,6 @@ let inFlight = new Set<WeedsTableName>();
 let query = $state("");
 let source = $state<string | null>(null);
 let missingOnly = $state(false);
-let opened = $state<Partial<Record<WeedsTableName, true>>>({});
 let everOpened = $state(false);
 // The layer at the reading line, and how far down it the line is.
 let at = $state(0);

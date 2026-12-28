@@ -2,7 +2,8 @@
 // How the rating adds up, beside the reader's dig: a card at the window's left
 // edge, or a strip along a phone's foot. Every figure is final from the first
 // paint; only the line for the table in hand counts up, and the card takes its
-// finished colour on the last table. Never a control.
+// finished colour on the last table. Its table blocks are the one control: each
+// opens its layer.
 import RatingNumber from "../rating/RatingNumber.svelte";
 import { heroScore } from "../rating/heroScore";
 import GithubMark from "./GithubMark.svelte";
@@ -21,7 +22,7 @@ import {
 } from "./tallyMath";
 import { formatShare, fullCount, shortCount } from "./weedsFormat";
 import { downloadSummary } from "../rating/summaryExport";
-import type { ScoreTally } from "../whoWhatTypes";
+import type { ScoreTally, WeedsTable } from "../whoWhatTypes";
 import { m } from "$parent/src/lib/paraglide/messages";
 import { getLocale } from "$parent/src/lib/paraglide/runtime";
 
@@ -34,6 +35,8 @@ let {
 	traceHref = undefined,
 	name = undefined,
 	counts = null,
+	open,
+	onpick,
 }: {
 	tally: ScoreTally;
 	litIndex: number;
@@ -48,6 +51,10 @@ let {
 	name?: string;
 	/** The attributes on offer and filled, once every weeds table has answered; null till then. Only the summary export reads it. */
 	counts?: AttributeCounts | null;
+	/** The layers now open, to say so on each block. */
+	open: Partial<Record<WeedsTable, true>>;
+	/** A block pressed: its layer opens and takes focus. */
+	onpick: (table: WeedsTable) => void;
 } = $props();
 
 const COUNT_MS = 750;
@@ -138,11 +145,11 @@ const status = $derived.by(() => {
 <p class="sr" role="status">{status}</p>
 
 <aside class="tally corner" class:on={visible} class:waiting={!landed} class:done class:rides>
-	<div class="face" aria-hidden="true">
-		{#if name}<p class="print-head"><strong>{name}</strong>{#if runDay}{` · ${runDay}`}{/if}<br />{here}</p>{/if}
-		<p class="caption">{m.ww_rating_tally_adds_up({ rating: bigText })}</p>
-		<div class="big"><RatingNumber text={bigText} outOf={100} /></div>
-		<ol class="chain">
+	<div class="face">
+		{#if name}<p class="print-head" aria-hidden="true"><strong>{name}</strong>{#if runDay}{` · ${runDay}`}{/if}<br />{here}</p>{/if}
+		<p class="caption" aria-hidden="true">{m.ww_rating_tally_adds_up({ rating: bigText })}</p>
+		<div class="big" aria-hidden="true"><RatingNumber text={bigText} outOf={100} /></div>
+		<ol class="chain" aria-hidden="true">
 			{#each steps as step, i (step.key)}
 				{#if i > 0}<li class="then" aria-hidden="true"><img src={arrowGold} alt="" /></li>{/if}
 				{#if step.key === "rating" && step.sum && rule}
@@ -159,9 +166,9 @@ const status = $derived.by(() => {
 				{#if step.key === "points"}<li class="meaning">{m.ww_rating_tally_points_what()}</li>{/if}
 			{/each}
 		</ol>
-		{#if runDay}<p class="run">{m.ww_rating_tally_run({ date: runDay })}</p>{/if}
+		{#if runDay}<p class="run" aria-hidden="true">{m.ww_rating_tally_run({ date: runDay })}</p>{/if}
 		{#if brokenDown}
-			<div class="core-head">
+			<div class="core-head" aria-hidden="true">
 				<p class="eyebrow">{m.ww_rating_tally_where()}</p>
 				{#if tally.pointsScored !== null && tally.pointsAvailable !== null}
 					<p class="total">{m.ww_rating_tally_total({ earned: fullCount(tally.pointsScored), offered: fullCount(tally.pointsAvailable) })}</p>
@@ -170,7 +177,16 @@ const status = $derived.by(() => {
 			<ol class="core">
 				{#each blocks as block, t (block.line.table)}
 					{@const value = lineValue(block.line, t === litIndex ? k : 1)}
-					<li class="seg" class:lit={t === litIndex} style:--h="{block.height}px">
+					<li>
+						<button
+							type="button"
+							class="seg"
+							class:lit={t === litIndex}
+							style:--h="{block.height}px"
+							aria-expanded={!!open[block.line.table]}
+							aria-controls="layer-{block.line.table}"
+							onclick={() => onpick(block.line.table)}
+						>
 						<span class="plug">{#if typeof value !== "string"}<i style:width="{value.fill * 100}%"></i>{/if}</span>
 						<span class="lab">
 							<b>{TABLE_LABELS[block.line.table]}</b>
@@ -180,12 +196,13 @@ const status = $derived.by(() => {
 								<span class="num"><b class="pct">{formatShare(value.awarded, value.available)}</b> <small>{shortCount(value.awarded)} / {shortCount(value.available)}</small></span>
 							{/if}
 						</span>
+						</button>
 					</li>
 				{/each}
 			</ol>
-			<p class="core-foot">{m.ww_rating_tally_note()}</p>
+			<p class="core-foot" aria-hidden="true">{m.ww_rating_tally_note()}</p>
 		{:else}
-			<p class="note">{m.ww_rating_tally_not_broken_down_long()}</p>
+			<p class="note" aria-hidden="true">{m.ww_rating_tally_not_broken_down_long()}</p>
 		{/if}
 	</div>
 	<div class="acts">
@@ -483,7 +500,16 @@ const status = $derived.by(() => {
 		gap: 3px;
 	}
 
-	.seg {
+	button.seg {
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		pointer-events: auto;
 		display: grid;
 		grid-template-columns: 36px minmax(0, 1fr);
 		align-items: center;
@@ -534,6 +560,11 @@ const status = $derived.by(() => {
 	.lab .num small {
 		font-size: 11.5px;
 		font-weight: 400;
+	}
+
+	button.seg:focus-visible {
+		outline: 2px solid var(--rt-yellow);
+		outline-offset: 2px;
 	}
 
 	.seg.lit {
