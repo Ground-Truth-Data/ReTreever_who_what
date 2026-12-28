@@ -4,7 +4,7 @@
 // rating page and its score page stand on the same hills. The hero's height
 // is the page's: `short` hugs its words, so what lies underground shows on
 // the first screen.
-import type { Snippet } from "svelte";
+import { onMount, type Snippet } from "svelte";
 import groundUrl from "../assets/pub-Rtvr/rating/ground.webp";
 import skyUrl from "../assets/golden_sky_background.webp";
 import pineUrl from "../assets/pub-Rtvr/rating/poly/rp-pine.webp";
@@ -37,9 +37,25 @@ let {
 	heroEl?: HTMLElement | null;
 	undergroundEl?: HTMLElement | null;
 } = $props();
+
+// The sky is the first paint; the faint pines (5% opacity) and the ground under the fold wait for the page's load and an idle moment so they cannot compete with it.
+let lateArt = $state(false);
+onMount(() => {
+	const go = () => {
+		if (typeof requestIdleCallback === "function") requestIdleCallback(() => (lateArt = true), { timeout: 1500 });
+		else setTimeout(() => (lateArt = true), 200);
+	};
+	if (document.readyState === "complete") go();
+	else addEventListener("load", go, { once: true });
+	return () => removeEventListener("load", go);
+});
 </script>
 
-<div class="rating-page" style="--art-sky: url({skyUrl}); --art-pine: url({pineUrl}); --art-pine-phone: url({pinePhoneUrl}); --art-ground: url({groundUrl});" bind:this={pageEl}>
+<svelte:head>
+	<link rel="preload" as="image" href={skyUrl} fetchpriority="high" />
+</svelte:head>
+
+<div class="rating-page" style="--art-sky: url({skyUrl}); --art-pine: {lateArt ? `url(${pineUrl})` : 'none'}; --art-pine-phone: {lateArt ? `url(${pinePhoneUrl})` : 'none'}; --art-ground: {lateArt ? `url(${groundUrl})` : 'none'};" bind:this={pageEl}>
 	{@render before?.()}
 	<section class="rating-hero" class:short bind:this={heroEl}>
 		<Greenery flat>{@render grass?.()}</Greenery>
