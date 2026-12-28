@@ -112,6 +112,8 @@ const PHOTOS = import.meta.glob<string>(
 	"../assets/pub-Rtvr/home/poly/*.webp",
 	{ eager: true, query: "?url", import: "default" },
 );
+// The hero's largest shard is an SVG <image> only JS places, so the preload scanner never sees it.
+const heroPhotoUrl = Object.entries(PHOTOS).find(([path]) => path.endsWith("/great-forest.webp"))![1];
 const localPhotos = (svg: string) => withLocalPhotos(svg, PHOTOS, "home/poly");
 
 const shardArt: Record<number, string> = Object.fromEntries(
@@ -140,6 +142,20 @@ let cardEl = $state<HTMLElement | null>(null);
 let lockupEl = $state<HTMLElement | null>(null);
 
 let scrolled = $state(0);
+
+// The divider, the headline hill and its shards sit below the fold; their ~800 KB of art waits until the page nears them so it cannot compete with the hero's.
+let belowFoldNear = $state(false);
+$effect(() => {
+	if (belowFoldNear || !headlineEl) return;
+	const io = new IntersectionObserver(
+		(entries) => {
+			if (entries.some((e) => e.isIntersecting)) belowFoldNear = true;
+		},
+		{ rootMargin: "0px 0px 1500px 0px" },
+	);
+	io.observe(headlineEl);
+	return () => io.disconnect();
+});
 
 // One depth reference across BOTH sections, or the headline ring's widest shard
 // drifts like a foreground piece while sitting behind one.
@@ -232,6 +248,10 @@ $effect(() => {
 	return () => window.removeEventListener("scroll", onScroll);
 });
 </script>
+
+<svelte:head>
+	<link rel="preload" as="image" href={heroPhotoUrl} fetchpriority="high" />
+</svelte:head>
 
 {#snippet polyShard(p: Placed, scroll: number)}
 	{@const depth = depthOf(p, widestShard)}
@@ -329,16 +349,18 @@ $effect(() => {
 	<div class="middle-divider" id={dividerId}>
 		<div class="middle-divider-photo" aria-hidden="true">
 			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-			{@html localPhotos(MiddleDividerRaw)}
+			{#if belowFoldNear}{@html localPhotos(MiddleDividerRaw)}{/if}
 		</div>
 	</div>
 
 	<section class="headline-section" bind:this={headlineEl}>
-		<div class="headline-greenery" aria-hidden="true"></div>
+		<div class="headline-greenery" class:near={belowFoldNear} aria-hidden="true"></div>
 
-		{#each headlineShards as shard (shard.id)}
-			{@render polyShard(shard, headlineScrolled)}
-		{/each}
+		{#if belowFoldNear}
+			{#each headlineShards as shard (shard.id)}
+				{@render polyShard(shard, headlineScrolled)}
+			{/each}
+		{/if}
 
 		<div class="headline" bind:this={lockupEl}>
 			<h1 class="slogan slogan-counts">
@@ -415,13 +437,16 @@ $effect(() => {
 		inset: 0;
 		z-index: 0;
 		background-repeat: no-repeat;
+		background-size: cover;
+		background-position: top center;
+	}
+
+	.headline-greenery.near {
 		background-image: var(--art-hill-fill-webp, var(--rtvr-missing-art));
 		background-image: image-set(
 			var(--art-hill-fill-avif, var(--rtvr-missing-art)) type("image/avif"),
 			var(--art-hill-fill-webp, var(--rtvr-missing-art)) type("image/webp")
 		);
-		background-size: cover;
-		background-position: top center;
 	}
 
 	/* Position/width are inline from shardLayout.ts; transform carries ONLY
@@ -721,7 +746,7 @@ $effect(() => {
 
 	/* A phone gets art sized for 430px at 3x; old Safari keeps the plain WebP line above. */
 	@media (max-width: 480px) {
-		.headline-greenery {
+		.headline-greenery.near {
 			background-image: image-set(
 				var(--art-hill-fill-phone, var(--rtvr-missing-art)) type("image/avif"),
 				var(--art-hill-fill-webp, var(--rtvr-missing-art)) type("image/webp")

@@ -114,6 +114,8 @@ const positions = $derived.by(() => {
 			src={t.src}
 			alt=""
 			decoding="async"
+			loading="lazy"
+			fetchpriority="low"
 			class="tuft"
 			style:left="{t.left}%"
 			style:height="{t.h}%"
