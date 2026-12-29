@@ -151,8 +151,8 @@ export type ScoreAnswer = {
 	pointsAvailable: number | null;
 	/** Trees the record has published: a project's planting rows summed, an org's stored sum. Null when unknown. */
 	planted: number | null;
-	/** What the sticker under the number shows: trees, else hectares, else hectares mapped, else sites; null when none is above 0. */
-	measure: { kind: "trees" | "hectares" | "hectaresMapped" | "sites"; value: number } | null;
+	/** What the sticker under the number shows: trees, else hectares, else hectares mapped, else sites; null when none is above 0. `leftOut` counts the lands over a million hectares a hectare figure leaves out. */
+	measure: { kind: "trees" | "hectares" | "hectaresMapped" | "sites"; value: number; leftOut: number } | null;
 	/** Null when this row's breakdown did not reconcile with its stored points when the run froze: it is not drawn. */
 	tables: TallyLine[] | null;
 	/**

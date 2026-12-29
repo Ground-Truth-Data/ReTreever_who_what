@@ -25,6 +25,7 @@
 	"ww_rating_hectares_label": "Hectares: {count}",
 	"ww_rating_hectares_mapped_label": "Hectares mapeados: {count}",
 	"ww_rating_planting_sites_label": "Locais de plantio: {count}",
+	"ww_rating_measure_left_out": "Terras em revisão não contadas: {count}",
 	"ww_rating_measure_ha": "ha",
 	"ww_rating_measure_trees_verb": "plantadas",
 	"ww_rating_measure_hectares_verb": "restaurados",

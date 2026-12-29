@@ -24,6 +24,7 @@ const words = $derived(WORDS[measure.kind]);
 const full = $derived(measure.value.toLocaleString(getLocale(), { maximumFractionDigits: measure.value < 10 ? 1 : 0 }));
 const text = $derived(measure.value >= 1000 ? symbolCount(measure.value) : full);
 const unit = $derived(words.unit(measure.value));
+const note = $derived(m.ww_rating_measure_left_out({ count: measure.leftOut.toLocaleString(getLocale()) }));
 
 // Shown once the numerals' face is in, or the swap would move the unit.
 let faceIn = $state(false);
@@ -43,13 +44,14 @@ $effect(() => {
 });
 </script>
 
-<div class="box" class:revealed={revealed && faceIn} role="img" aria-label={words.label({ count: full })}>
+<div class="box" class:revealed={revealed && faceIn} role="img" aria-label={measure.leftOut > 0 ? `${words.label({ count: full })}. ${note}` : words.label({ count: full })}>
 	<span class="figure" aria-hidden="true">
 		{#if measure.kind === "trees"}<img class="tree" src={treeUrl} alt="" draggable="false" />{/if}
 		<span class="value" bind:this={valueEl}>{text}</span>
 		{#if unit}<span class="unit">{unit}</span>{/if}
 	</span>
 	<span class="verb" aria-hidden="true">{words.verb()}</span>
+	{#if measure.leftOut > 0}<span class="left-out" aria-hidden="true">{note}</span>{/if}
 </div>
 
 <style>
@@ -111,6 +113,14 @@ $effect(() => {
 		font-weight: 700;
 		color: var(--color-gold-shard);
 		line-height: 1;
+	}
+
+	.left-out {
+		font-family: var(--rt-font-web);
+		font-size: calc(var(--box-h) * 0.14);
+		color: var(--rtvr-on-dark);
+		line-height: 1;
+		margin-top: calc(var(--box-h) * 0.05);
 	}
 
 	.unit {
