@@ -84,7 +84,8 @@ function notePress(e: PointerEvent) {
 function forwardStrayClick(e: MouseEvent) {
 	const from = press;
 	press = null;
-	if (!from || (e.target as Element).closest("foreignObject")) return;
+	// The click reached a control after all: forwarding it too would press the list button twice, and it would open and shut.
+	if (!from || (e.target as Element).closest("button, input")) return;
 	if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) return;
 	from.button.click();
 }
