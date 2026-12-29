@@ -104,10 +104,10 @@ export async function highlight(index: number) {
 	if (highlighted >= 0) document.getElementById(rowId(highlighted))?.scrollIntoView({ block: "nearest" });
 }
 
-/** The row Enter would take: the highlighted one, else the first; null when the list is closed or empty. */
+/** The row Enter would take: only a highlighted one; null when none is, or the list is closed. */
 export function current(): SearchListItem | null {
-	if (!open || rows.length === 0) return null;
-	return rows[Math.max(0, highlighted)];
+	if (!open || highlighted < 0) return null;
+	return rows[highlighted] ?? null;
 }
 
 function pickRow(e: MouseEvent, item: SearchListItem) {

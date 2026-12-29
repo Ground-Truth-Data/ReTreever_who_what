@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeQuery, resolveSearchKey } from "./searchResolve";
+import { exactSearchKey, normalizeQuery, resolveSearchKey } from "./searchResolve";
 import type { SearchListItem } from "./searchTypes";
 
 const ITEMS: SearchListItem[] = [
@@ -65,5 +65,24 @@ describe("resolveSearchKey", () => {
 
 	it("returns null against an empty list rather than throwing", () => {
 		expect(resolveSearchKey("12Tree", [])).toBeNull();
+	});
+});
+
+describe("exactSearchKey", () => {
+	it("opens nothing for a lone partial match", () => {
+		expect(exactSearchKey("aid international", ITEMS)).toBeNull();
+	});
+
+	it("opens nothing for an ambiguous or unmatched query", () => {
+		expect(exactSearchKey("tree", ITEMS)).toBeNull();
+		expect(exactSearchKey("zzz", ITEMS)).toBeNull();
+	});
+
+	it("opens an exact name, folded for case and whitespace", () => {
+		expect(exactSearchKey("  tree   AID ", ITEMS)).toBe("z-tree-aid");
+	});
+
+	it("uses the picked row to break a duplicate-name tie", () => {
+		expect(exactSearchKey("Green Land Group", ITEMS, ITEMS[3])).toBe("x-green-2");
 	});
 });

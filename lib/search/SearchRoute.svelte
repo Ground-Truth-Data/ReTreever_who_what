@@ -9,7 +9,7 @@ import SearchPage from "./SearchPage.svelte";
 import { LiveList } from "./liveList.svelte";
 import { loadMostViewed, loadOrgList, loadProjectList, recordSearchHit, SEARCH_ORDERS, type SearchOrder } from "./searchLists";
 import { searchOrder } from "./SearchTools.svelte";
-import { resolveSearchKey } from "./searchResolve";
+import { exactSearchKey, normalizeQuery } from "./searchResolve";
 import type { SearchListItem } from "./searchTypes";
 
 let {
@@ -125,9 +125,12 @@ async function submitSearch(q: string, t: "orgs" | "projects") {
 	if (lists[t].loading) notice = m.ww_search_notice_loading();
 	const items = await answer;
 
-	const key = resolveSearchKey(q, items, selected);
+	const key = exactSearchKey(q, items, selected);
 	if (!key) {
-		notice = m.ww_search_notice_no_match();
+		const nq = normalizeQuery(q);
+		const anyMatch = items.some((item) => normalizeQuery(item.name).includes(nq));
+		notice = anyMatch ? null : m.ww_search_notice_no_match();
+		dropdownOpen = true;
 		return;
 	}
 
