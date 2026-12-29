@@ -3,7 +3,7 @@
 // and the dismissals. Owned once here, shown under the search page's bar and
 // the rating page's alike — the bar itself is only chrome and an input.
 import { tick } from "svelte";
-import FrameClipPlayer from "$gc/FrameClipPlayer.svelte";
+import DogClip from "../stage/DogClip.svelte";
 import { frameUrls, loadClips, type ClipFacts } from "$gc/frameClips";
 import WindowRaw from "../assets/svg/rating/Rating_page_search_dropdown.svg?raw";
 import { WINDOW_BOX, windowBorderCss, windowSliceCss } from "./dropWindow";
@@ -132,6 +132,7 @@ const WINDOW_SLICE = windowSliceCss();
 const WINDOW_BORDER = windowBorderCss("var(--u)");
 
 const FETCH_CLIP = "fetch-search";
+const NO_MATCH_CLIP = "dog-turn-opaque";
 let fetchClip = $state<ClipFacts | null>(null);
 let wanted = $state(false);
 
@@ -197,14 +198,17 @@ $effect(() => {
 			{#snippet empty()}
 				<li class="dropdown-empty" role="presentation">
 					{#if listLoading && clipRoot && fetchClip}
-						<span class="fetch-stage" aria-hidden="true" style:--clip-w="{fetchClip.widthRem}rem">
-							<FrameClipPlayer root={clipRoot} clip={FETCH_CLIP} facts={fetchClip} loop />
-						</span>
+						<DogClip root={clipRoot} clip={FETCH_CLIP} loop />
 						<span class="visually-hidden">{m.ww_search_list_loading({ noun })}</span>
 					{:else if listLoading}
 						{m.ww_search_list_loading({ noun })}
+					{:else if query.trim()}
+						{#if clipRoot}
+							<DogClip root={clipRoot} clip={NO_MATCH_CLIP} />
+						{/if}
+						{m.ww_search_list_no_match({ noun })}
 					{:else}
-						{query.trim() ? m.ww_search_list_no_match({ noun }) : m.ww_search_list_none_loaded({ noun })}
+						{m.ww_search_list_none_loaded({ noun })}
 					{/if}
 				</li>
 			{/snippet}
@@ -384,30 +388,6 @@ $effect(() => {
 		padding: var(--row-y) var(--row-x);
 		color: #8d93a6;
 		font-size: max(12px, calc(9 * var(--u)));
-	}
-
-	/* The dog crosses the middle of its 2732x2048 frame; the stage shows that
-	   window (x 640-2000, y 520-1320) at the clip's declared width. */
-	.fetch-stage {
-		--crop-x: 640;
-		--crop-y: 520;
-		--crop-w: 1360;
-		--crop-h: 800;
-		position: relative;
-		display: block;
-		width: calc(var(--clip-w) * var(--crop-w) / 2732);
-		max-width: 100%;
-		aspect-ratio: 1360 / 800;
-		margin: 0 auto;
-		overflow: hidden;
-	}
-
-	.fetch-stage :global(.frame-clip) {
-		position: absolute;
-		width: calc(100% * 2732 / var(--crop-w)) !important;
-		max-width: none;
-		left: calc(-100% * var(--crop-x) / var(--crop-w));
-		top: calc(-100% * var(--crop-y) / var(--crop-h));
 	}
 
 	.dropdown-sentinel {
