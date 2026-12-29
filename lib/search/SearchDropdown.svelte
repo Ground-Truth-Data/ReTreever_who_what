@@ -277,7 +277,7 @@ $effect(() => {
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		max-height: min(40vh, 320px);
+		max-height: var(--drop-max, min(40vh, 320px));
 		background: #000;
 		border-style: solid;
 		border-width: var(--win-border);
