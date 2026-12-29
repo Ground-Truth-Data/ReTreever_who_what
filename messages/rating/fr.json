@@ -90,6 +90,7 @@
 	],
 	"ww_rating_weeds_note_shared": "Compté une fois pour chaque projet où il figure",
 	"ww_rating_weeds_note_length": "Rapporte plus s’il en dit plus",
+	"ww_rating_weeds_note_no_plantings": "Une déclaration n’est comparée qu’aux plantations que l’organisation détient, et elle n’en détient aucune",
 	"ww_rating_weeds_state_missing": "Absent",
 	"ww_rating_weeds_cell_label": "{name} : {state}, {share} obtenu, {earned} sur {available} points",
 	"ww_rating_weeds_dig_in": "Creuser",

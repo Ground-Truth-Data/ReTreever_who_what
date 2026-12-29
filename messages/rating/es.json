@@ -90,6 +90,7 @@
 	],
 	"ww_rating_weeds_note_shared": "Se cuenta una vez por cada proyecto en que aparece",
 	"ww_rating_weeds_note_length": "Suma más cuanto más dice",
+	"ww_rating_weeds_note_no_plantings": "Una declaración solo se contrasta con las plantaciones que la organización posee, y no posee ninguna",
 	"ww_rating_weeds_state_missing": "Falta",
 	"ww_rating_weeds_cell_label": "{name}: {state}, {share} obtenido, {earned} de {available} puntos",
 	"ww_rating_weeds_dig_in": "Excavar",

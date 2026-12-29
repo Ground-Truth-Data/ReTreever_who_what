@@ -90,6 +90,7 @@
 	],
 	"ww_rating_weeds_note_shared": "Counted once for each project it appears in",
 	"ww_rating_weeds_note_length": "Earns more the more it says",
+	"ww_rating_weeds_note_no_plantings": "A claim counts only against plantings the organization owns, and it owns none",
 	"ww_rating_weeds_state_missing": "Missing",
 	"ww_rating_weeds_cell_label": "{name}: {state}, {share} earned, {earned} of {available} points",
 	"ww_rating_weeds_dig_in": "Dig in",

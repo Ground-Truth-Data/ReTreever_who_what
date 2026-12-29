@@ -90,7 +90,7 @@ let {
 					{#if a.arrived && a.filled > 0}<small class="in">{m.ww_rating_weeds_note_arrived({ count: fullCount(a.arrived), n: a.arrived })}</small>{/if}
 					{#if a.shared}<small class="in">{m.ww_rating_weeds_note_shared()}</small>{/if}
 					{#if a.byLength && cellState(a) === "partial"}<small class="in">{m.ww_rating_weeds_note_length()}</small>{/if}
-					{#if cellState(a) === "unearned"}<small class="in">{m.ww_rating_weeds_state_unearned()}</small>{/if}
+					{#if cellState(a) === "unearned"}<small class="in">{a.noPlantings ? m.ww_rating_weeds_note_no_plantings() : m.ww_rating_weeds_state_unearned()}</small>{/if}
 				</td>
 				<td class="points">
 					{#if a.pointsAwarded === null || a.pointsAvailable === null}

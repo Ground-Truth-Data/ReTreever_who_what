@@ -88,6 +88,8 @@ export type WeedsAttribute = {
 	byLength?: true;
 	/** Records no project owns (an organization, a species, a claim): they name no platform, and the method scores one once for each project it appears in. */
 	shared?: true;
+	/** A claim row of an organization that owns no plantings: a claim is weighed only against plantings it owns, so it earns nothing. */
+	noPlantings?: true;
 	example: WeedsRow[string];
 	/** Set only when the table names `exampleFrom` and this example comes from another project. */
 	elsewhere?: true;

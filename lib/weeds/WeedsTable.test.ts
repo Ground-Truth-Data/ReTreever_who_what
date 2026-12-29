@@ -129,3 +129,24 @@ describe("records that arrived after the score", () => {
 		expect(rowOf(html({ attributes }), "PlantingTable.plantedQty")).not.toContain(m.ww_rating_weeds_note_arrived({ count: "1", n: 1 }));
 	});
 });
+
+describe("a claim that earns nothing", () => {
+	const claim = (more: Partial<WeedsAttribute>) =>
+		rowOf(html({ attributes: [attr("ClaimTable.claimQty", { filled: 1, records: 1, example: 90, ...more })] }), "ClaimTable.claimQty");
+
+	it("gives the reason when the organization owns no plantings", () => {
+		const row = claim({ noPlantings: true });
+		expect(row).toContain(m.ww_rating_weeds_note_no_plantings());
+		expect(row).not.toContain(m.ww_rating_weeds_state_unearned());
+	});
+
+	it("keeps the plain note when it does own plantings", () => {
+		const row = claim({});
+		expect(row).toContain(m.ww_rating_weeds_state_unearned());
+		expect(row).not.toContain(m.ww_rating_weeds_note_no_plantings());
+	});
+
+	it("says nothing of it once the claim earns points", () => {
+		expect(claim({ noPlantings: true, pointsAwarded: 100 })).not.toContain(m.ww_rating_weeds_note_no_plantings());
+	});
+});
